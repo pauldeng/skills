@@ -12,11 +12,13 @@ Treat a Node-RED node as one synchronized contract across runtime behavior, edit
 ## Work Evidence-First
 
 1. Read applicable repository instructions, `package.json`, the smallest relevant source and tests, and recent related changes.
-2. Check current official Node-RED documentation when runtime, editor, packaging, security, accessibility, or compatibility behavior may have changed.
-3. If historical-context research is authorized and available, restrict it to the repository or topic in scope. Treat conversation claims as leads, then verify them against code, tests, commits, installed dependency source, and current documentation.
-4. Classify findings as reproduced defect, documented limitation, environment failure, compatibility risk, or speculation. Do not promote one category into another.
-5. Reproduce a reported bug on the real path before editing. Trace all callers and sibling paths; fix the shared root cause.
-6. For CI-only failures, reproduce the exact command, supported Node.js version, worker concurrency, and relevant host/container boundary. A local pass on a different version, UID, or resource profile is not equivalent evidence.
+2. Read the editor `defaults` block (values, `required`, credentials) before reasoning about a property's runtime value. Defaults and required flags live in the editor template, not the runtime file, and shape which real-world inputs exist.
+3. Check current official Node-RED documentation when runtime, editor, packaging, security, accessibility, or compatibility behavior may have changed. Pin external catalogs and upstream references to the installed or targeted release tag; a documentation repository's default branch is not authoritative for a versioned claim.
+4. If historical-context research is authorized and available, restrict it to the repository or topic in scope. Treat conversation claims as leads, then verify them against code, tests, commits, installed dependency source, and current documentation. Verify a suspicious upstream claim before rejecting it as fabricated; a review that dismisses real features on instinct is as wrong as one that accepts fake ones.
+5. Classify findings as reproduced defect, documented limitation, environment failure, compatibility risk, or speculation. Do not promote one category into another.
+6. Reproduce a reported bug on the real path before editing. Verify a suspected defect exists before planning its fix — platform defaults may already handle it. Trace all callers and sibling paths; the same defect commonly survives for years in a sibling node's copy of the code. Fix the shared root cause.
+7. Confirm hooks, formatters, and CI steps actually execute what documentation claims; configuration files can exist without being wired in.
+8. For CI-only failures, reproduce the exact command, supported Node.js version, worker concurrency, and relevant host/container boundary. A local pass on a different version, UID, or resource profile is not equivalent evidence.
 
 ## Map the Change Surface
 
@@ -35,13 +37,15 @@ Search for every user-facing label and option before changing it. A change is in
 
 ## Follow the Change Workflow
 
-1. State historical behavior and the compatibility decision, including missing-property behavior and meaningful zero values in existing flows.
-2. Decide failure atomicity before coding: whether partial output is allowed, what state survives failure, and which errors are recoverable.
-3. Add one focused test that fails for the intended reason.
-4. Implement the minimum root-cause fix using Node-RED and Node.js native APIs or existing dependencies.
-5. Synchronize every affected surface from the map.
-6. Run the narrow check first, then all required broader checks.
-7. Review the final diff for accidental artifacts, stale documentation, unsupported claims, and changes to historical records.
+1. State historical behavior and the compatibility decision, including missing-property behavior and meaningful zero values in existing flows. For input-coercion or dispatch changes, build the complete value-by-value old/new matrix (`undefined`, `null`, `0`, `false`, `""`, `[]`, `{}`, arrays, non-empty objects, absent) by tracing the code, and pin current behavior with characterization tests before rewriting so every change is chosen, not inherited from whatever the rewrite happens to do.
+2. When two new semantics are both defensible, choose the one that preserves current behavior for everything that is not the bug. "Cleaner" semantics that silently change working values are the wrong choice.
+3. Decide failure atomicity before coding: whether partial output is allowed, what state survives failure, and which errors are recoverable.
+4. Split work by risk profile: a small runtime bug fix bundled with independent editor or refactoring churn should be separate changes, runtime fix first.
+5. Add one focused test that fails for the intended reason; record the expected failure message. Characterization tests that pass before and after are the right kind for behavior being deliberately preserved — do not write them as failing tests.
+6. Implement the minimum root-cause fix using Node-RED and Node.js native APIs or existing dependencies. Where correctness rests on a non-obvious invariant (a parse position, an ordering between a flag and a disconnect), state that invariant in a code comment — it is the entire correctness argument.
+7. Synchronize every affected surface from the map. Write acceptance criteria and docs against the authoritative source or a live command, never a point-in-time count — snapshot numbers go stale within the same change. Order documentation updates last so counts and behavior are written once against the final state.
+8. Run the narrow check first, then all required broader checks.
+9. Review the final diff for accidental artifacts, stale documentation, unsupported claims, and changes to historical records. Do not label any artifact approved; plans and specs are drafts until a human says otherwise.
 
 ## Preserve Runtime Contracts
 
@@ -49,7 +53,10 @@ Search for every user-facing label and option before changing it. A change is in
 - Receive with `(msg, send, done)`. Preserve incoming message properties. Use the supplied `send`; use the established compatibility fallback only when supported versions require it.
 - Establish an async waiter/correlation before `send`, or retain terminal settlement for late waiters. Downstream Node-RED nodes may execute synchronously before `send` returns.
 - When emitting independently mutable messages, clone the incoming message for each output and preserve ordering deliberately.
+- Await every asynchronous operation started in an input handler inside that handler's try/catch. A fire-and-forget call turns failures into unhandled rejections that no Catch node can see — an error users cannot catch does not exist to them. `done()` means the side effect actually happened. Test both the `done(error)` path and the absence of unhandled rejections.
 - Call `done()` exactly once after completion. On failure call `done(error)` when available; otherwise use `node.error(error, msg)`. Keep warn/drop behavior distinct from catchable errors.
+- "Value present" on a message field means `!== undefined && !== null`, never truthiness — a truthiness check silently drops `0`, `false`, and `""`, and truthy-but-empty shapes like `[]` and `{}` both enter the branch and suppress any fallback. In `typeof`-style dispatch, handle every type or add an explicit default; a switch with only `string` and `object` cases silently ignores numbers and booleans.
+- Evaluate dynamic configuration (environment variables, expressions, typed values) at use time, not at node construction — construction-time evaluation freezes values that are supposed to be resolved per use and breaks environment-sourced settings.
 - Put preprocessing, normalization, conversion, validation, and construction inside the same guarded error boundary. For partial parsing, continue only after proving progress and preserving valid trailing input.
 - Preserve valid falsy configuration values such as `0`; use presence/nullish checks instead of `value || default` when zero has meaning. Validate related optional fields as one unit.
 - Keep diagnostics bounded on hot or attacker-controlled paths. Avoid serializing entire payloads, schemas, or remote responses into warnings.
@@ -58,8 +65,14 @@ Search for every user-facing label and option before changing it. A change is in
 ## Own Shared State and Lifecycle
 
 - Use a configuration node for genuinely shared connections or state. Keep instance state isolated unless sharing is intentional.
+- A raw config property that references a configuration node is only an id string; resolve it with `RED.nodes.getNode(...)` and fail fast with a clear thrown error when the reference is dangling. An unresolved reference used as an object dereferences to `undefined`, and `undefined` is a valid JS object key — a broken pool key fails silently by sharing one resource across unrelated nodes.
+- Key shared resources by the immutable configuration-node id, never a user-editable display name — two configs with the same (often default) name pointing at different servers will silently share one client. Capture the key once and use the identical value for acquire and release. Keep dedicated, per-node resources for blocking and subscriber-style consumers; connection-identity changes break pub/sub, blocking loops, close handlers, and status tests.
+- A long-lived consumer loop's only legitimate exit is the close handler. Retry every error with capped, jittered, never-zero backoff (an instantly rejecting call becomes a busy loop), surface a visible "retrying" status and warning, cancel any pending backoff sleep in close so redeploys stay prompt, and flip the stop flag before tearing down the transport so the loop's error path can distinguish shutdown from failure.
+- Anything you loaded into an external service (scripts, functions, consumer groups) can vanish out-of-band. Reload it on every reconnect/ready event and also recover in-band at call time on the specific "missing" error. Before adding recovery, confirm the client library does not already provide it (many auto-resubscribe or auto-retry) — duplicate supervision is its own bug.
+- Drive `node.status` from the client's lifecycle events, never from hope: map ready/error/reconnecting/end to statuses, seed the initial status from the client's current state at attach time (a shared client's events already fired), and register a cleanup that removes those listeners on close or they leak across redeploys of shared clients.
 - Define one owner for every timer, watcher, socket, listener, correlation, retry, cached value, and visible status. Avoid duplicate listeners and reports; fan shared state out deliberately.
 - Track long-lived owners with their backing resources. On partial redeploy remove the complete owned set. Close independent sets concurrently while preserving required owner-before-transport ordering; bound shutdown and use a safe forced-disconnect fallback when graceful close can hang.
+- Choose shutdown per connection kind. A graceful protocol close with a bounded timeout suits ordinary connections; a connection blocked in a command or held in subscriber mode cannot process a polite close — it queues behind the never-returning command and burns the whole timeout on every shutdown — so force-disconnect it immediately after flipping the stop flag. Skip the polite close entirely when the client is not in a ready state. Make close handlers async and await teardown before calling `done()`.
 - Register `close` handling that cancels pending work, removes listeners/routes, closes resources, and settles outstanding operations promptly. Prevent callbacks from mutating a closed node.
 - Make startup transactional. After acquiring the first resource, register its cleanup immediately; if any later readiness or setup step fails, unwind everything already acquired before rethrowing.
 - Use absolute wall-clock deadlines for requests and shutdown. Socket inactivity timeouts can be defeated by slow trickles; clear deadline timers on every resolve/reject path and handle response abort/error events.
@@ -70,8 +83,16 @@ Search for every user-facing label and option before changing it. A change is in
 ## Keep the Editor UI Compatible
 
 - Register the same node type in runtime and editor files.
+- Runtime and editor files share no code path. Any helper that must exist in both (secret extraction, option normalization, validation) is a mirrored copy: mark each copy with an explicit stay-in-sync comment and test both sides.
 - Add every editable property to `defaults` and provide a matching `node-input-<property>` control; use `node-config-input-<property>` for configuration nodes.
-- Store secrets in Node-RED credentials, never ordinary properties exported with a flow.
+- Element ids, `defaults` property names, and typedInput hidden-type fields are public API — tests, library integration, and saved flows depend on them. When replacing a widget, keep the id. Keep generated ids free of dots; jQuery parses `#node-input-x.y` as id-plus-class and the selector silently matches nothing.
+- Configuration-node references in `defaults` are required by the editor by default (`required: false` is the opt-out) — do not add redundant "required" validation for them; fix the runtime null-dereference instead.
+- Store secrets in Node-RED credentials, never ordinary properties exported with a flow. If a secret historically lived inside an ordinary property, strip it in `oneditsave`, merge it back in `oneditprepare` and the runtime constructor, and keep the legacy location working as a migrate-on-resave path. The test for "secret not in flow" is fetching the flow via the admin API.
+- For an open-ended vocabulary (command names, event types), prefer an editable input with a `<datalist>` of suggestions over a closed `<select>` — closed enumerations rot against the upstream catalog. Derive the suggestion list from the authoritative source at implementation time.
+- Programmatic value-setting (library import `set` handlers, `.val()` calls) does not fire change events — re-run dependent visibility and validation updates explicitly. Library-integration fields for checkboxes and selects need explicit `get`/`set` handlers, and `get` must return strings, not booleans, because the library layer string-processes every value; reading a checkbox needs `.is(":checked")`, not `.val()`.
+- Dispose editor components deliberately: code editors and their models must be destroyed in both `oneditsave` and `oneditcancel`; deleting the reference leaks one instance per dialog open.
+- When one control toggles between input modes, preserve each mode's value in its own buffer — otherwise switching modes clobbers the value the user typed in the other mode.
+- Editor code runs on the host's bundled jQuery, icon fonts, and widgets. When raising the supported Node-RED range, audit for APIs the newer bundles removed (deprecated jQuery methods, retired icon classes) — they break silently.
 - Remember that editor defaults initialize new nodes; they do not migrate old or hand-written flow JSON. Backfill missing properties in edit hooks to the historical runtime default and test reopening a legacy flow.
 - If a placeholder represents absence, normalize only known semantically empty legacy sentinels such as an empty object in `oneditprepare`; a saved non-empty value must remain untouched.
 - Persist both value and type for TypedInput controls; evaluate stored string values with Node-RED utilities where appropriate.
@@ -85,7 +106,8 @@ Search for every user-facing label and option before changing it. A change is in
 
 ## Secure Endpoints and External Data
 
-- Apply the narrow Node-RED permission required by each admin endpoint.
+- Route editor buttons that need backend work (test-connection, lookups) through an admin endpoint guarded by `RED.auth.needsPermission(...)`; never wire editor JavaScript directly to runtime state.
+- Apply the narrow Node-RED permission required by each admin endpoint. Redact secrets and connection options from error payloads the endpoint returns to the editor.
 - Validate and normalize request input at the boundary. Bound error strings and returned collections.
 - Do not expose directory listings, credentials, tokens, certificates, authorization headers, or whole third-party error objects.
 - Treat disconnect/abort signals as lifecycle events and release request-owned resources immediately.
@@ -96,6 +118,7 @@ Search for every user-facing label and option before changing it. A change is in
 - Cover public dispatch surfaces with compact table-driven tests plus focused serialization and error-path cases. Test observable delegation contracts rather than fake internals.
 - Prefer a dependency's native complete operation over reimplementing its batching, retries, cleanup, or scheduling. Add a wrapper only when the public Node-RED contract requires different behavior.
 - For updates, inspect the resolved tree, duplicate runtime copies, peer/engine constraints, and upstream defaults. Do not claim an upstream fix applies when it requires an option the package does not enable.
+- Treat a major bump of the underlying client library as a semver-major of the node package when connection options or message shapes are user-facing. Do not downgrade dependencies just to satisfy an audit tool's suggested remediation.
 - Update maintained contracts and current documentation deliberately; do not rewrite historical changelogs, archived plans, or old release records merely to match the new version.
 
 ## Test the Right Layer
@@ -103,6 +126,7 @@ Search for every user-facing label and option before changing it. A change is in
 | Change | Minimum evidence |
 |---|---|
 | Runtime behavior | Focused real Node-RED regression using the repository's established helper or black-box harness, then full runtime suite and lint |
+| Editor structure (`defaults`, ids, wiring) | Static parse of the editor template in a unit spec — no browser, no backing service — as the cheap regression tier under the browser suite |
 | Editor control/help/layout | Static contract where useful, real UI persistence, full UI suite, inspected screenshot |
 | Legacy-flow compatibility | Load flow JSON with the property absent and reopen its real editor dialog |
 | Async handoff/shared lifecycle | Synchronous settlement, close/redeploy, failure recovery, cleanup, and multiple-consumer tests |
@@ -113,6 +137,16 @@ Search for every user-facing label and option before changing it. A change is in
 | Coverage claim | Run the coverage command before calling coverage healthy |
 
 Prefer event-driven completion, unique temporary directories, guarded cleanup, and timeouts that fail with useful diagnostics. Avoid shared fixed `/tmp` names and sleeps used as proof that asynchronous work finished. For native focused tests, invoke the runner on the file directly; appending a filename to an npm script that already contains a glob may still run the whole suite.
+
+Know the test helper's actual failure semantics: when a node constructor throws, `helper.load(...)` still succeeds and the node is simply absent from `getNode(...)` — assert on node presence and on logged errors inside the proper test lifecycle, not on load rejection.
+
+Techniques that make lifecycle behavior testable:
+
+- Inject transient faults by monkey-patching the client prototype with a one-shot rejecter; restore the original on every exit path. Assert recovery by observable outcome (the message that arrives after recovery), not by inspecting timer values — timing assertions are brittle.
+- Prove shared-versus-dedicated resource semantics from the external service's viewpoint when it offers one (named connections counted server-side beat internal registry inspection). Prove routing behaviorally — write through one node, read where the data should have landed — rather than inspecting pool internals.
+- Test shutdown contracts explicitly: spy on the client's graceful-close and force-disconnect methods and assert which kind each node type uses.
+- Gate version- or topology-specific tests to the deployment that supports them (or behind capability checks); an ungated test fails the whole matrix on older topologies. Client options can also differ by topology (cluster clients may reject options standalone accepts).
+- Keep infrastructure-independent specs (static editor parses, pure-logic specs) runnable without the Docker matrix, so a blocked environment can still validate something — and report the blocked portion as Not run, never as covered.
 
 Treat test infrastructure as production code:
 
@@ -160,7 +194,18 @@ After a substantial incident, review, or release:
 | Mistake | Correction |
 |---|---|
 | Sending before an async waiter can observe settlement | Register first or retain terminal settlement for late waiters |
+| Fire-and-forget async call in an input handler | Await inside try/catch so failures reach `done(err)` and Catch nodes |
+| Keying shared resources by a display name | Key by the immutable configuration-node id |
+| Using a raw config-reference property as an object | Resolve with `RED.nodes.getNode(...)`; fail fast when missing |
+| Stopping a consumer loop on its first error | Retry with capped, jittered, never-zero backoff; exit only on close |
+| Graceful protocol close on a blocked/subscriber connection | Flip the stop flag, then force-disconnect; polite close only on ready ordinary connections |
+| Truthiness test for an explicit message value | `!== undefined && !== null`; enumerate `0`, `false`, `""`, `[]`, `{}` in tests |
+| Rewriting coercion logic without pinning current behavior | Characterization tests first; document the full old/new value matrix |
 | Fixing cleanup for only the reported node type | Trace sibling owners and fix the shared ownership boundary |
+| Hard-coding point-in-time counts in criteria or docs | Reference the authoritative source or a live command |
+| Expecting `helper.load` to fail when a constructor throws | Assert node presence and logged errors instead |
+| Expecting change events after a programmatic value set | Re-run dependent visibility/validation updates explicitly |
+| Leaking editor components across dialog opens | Destroy editors/models in both `oneditsave` and `oneditcancel` |
 | Adding an editor default only | Backfill and test old flow JSON in the real editor |
 | Using `value || default` when zero is valid | Check presence/nullishness explicitly |
 | Trusting dependency docs or a review's signature claim | Inspect the installed version and add a dispatch contract test |
