@@ -38,12 +38,12 @@ Search for every user-facing label and option before changing it. A change is in
 ## Follow the Change Workflow
 
 1. State historical behavior and the compatibility decision, including missing-property behavior and meaningful zero values in existing flows. For input-coercion or dispatch changes, build the complete value-by-value old/new matrix (`undefined`, `null`, `0`, `false`, `""`, `[]`, `{}`, arrays, non-empty objects, absent) by tracing the code, and pin current behavior with characterization tests before rewriting so every change is chosen, not inherited from whatever the rewrite happens to do.
-2. When two new semantics are both defensible, choose the one that preserves current behavior for everything that is not the bug. "Cleaner" semantics that silently change working values are the wrong choice.
+2. When two new semantics are both defensible, choose the one that preserves current behavior for everything that is not the bug. "Cleaner" semantics that silently change working values are the wrong choice. Before generalizing a fix across a whole dispatch path, check whether any other case sharing that path relies on the *current* behavior being preserved — a fix aimed at one command can silently change another; an existing test with a comment explaining an odd-looking expectation is often that guardrail.
 3. Decide failure atomicity before coding: whether partial output is allowed, what state survives failure, and which errors are recoverable.
 4. Split work by risk profile: a small runtime bug fix bundled with independent editor or refactoring churn should be separate changes, runtime fix first.
 5. Add one focused test that fails for the intended reason; record the expected failure message. Characterization tests that pass before and after are the right kind for behavior being deliberately preserved — do not write them as failing tests.
 6. Implement the minimum root-cause fix using Node-RED and Node.js native APIs or existing dependencies. Where correctness rests on a non-obvious invariant (a parse position, an ordering between a flag and a disconnect), state that invariant in a code comment — it is the entire correctness argument.
-7. Synchronize every affected surface from the map. Write acceptance criteria and docs against the authoritative source or a live command, never a point-in-time count — snapshot numbers go stale within the same change. Order documentation updates last so counts and behavior are written once against the final state.
+7. Synchronize every affected surface from the map. Write acceptance criteria and docs against the authoritative source or a live command, never a point-in-time count — snapshot numbers go stale within the same change. Order documentation updates last so counts and behavior are written once against the final state. When a one-time manual audit or diff produces the acceptance criteria, prefer turning the audit's own method into a standing test that re-queries the live source on every run, so future drift is caught automatically instead of re-trusting a stale snapshot.
 8. Run the narrow check first, then all required broader checks.
 9. Review the final diff for accidental artifacts, stale documentation, unsupported claims, and changes to historical records. Do not label any artifact approved; plans and specs are drafts until a human says otherwise.
 
@@ -115,11 +115,14 @@ Search for every user-facing label and option before changing it. A change is in
 ## Verify Adapters and Dependencies
 
 - Check wrapper calls against the installed dependency version's implementation or authoritative API, including argument order, defaults, return shapes, and error behavior.
+- A client library's convenience features (argument/reply transforms, command-specific coercion) are often keyed by an exact, case-sensitive spelling internally, independent of the wire protocol's own case-insensitivity. If a generic dispatch path forwards a user- or editor-supplied command spelling verbatim, a transform can silently stop firing for one casing while the command itself still "works" at the protocol level. Reproduce the exact spelling your UI actually produces, not just a spelling you tested by hand.
+- When enumerating a runtime's full supported surface (for a suggestion list, compatibility matrix, or coverage check), prefer the runtime's own live introspection/reflection call over reading its source-controlled definition files — pluggable or loadable extensions (bundled modules, plugins, add-ons) commonly ship outside the core source tree and are invisible to a static file scan. Re-verify any such enumeration directly against the live target after any shell pipeline or text transformation; a dropped or duplicated entry is easy to miss silently.
+- When deciding which parts of an enumerated surface are unsafe to expose (administrative, destructive, internal-only), prefer the platform's own capability-tagging metadata (permission scopes, ACL categories, danger flags) over ad hoc judgment. It is reproducible, auditable, and catches inconsistencies — including in another reviewer's own suggestions — that manual judgment misses.
 - Cover public dispatch surfaces with compact table-driven tests plus focused serialization and error-path cases. Test observable delegation contracts rather than fake internals.
 - Prefer a dependency's native complete operation over reimplementing its batching, retries, cleanup, or scheduling. Add a wrapper only when the public Node-RED contract requires different behavior.
 - For updates, inspect the resolved tree, duplicate runtime copies, peer/engine constraints, and upstream defaults. Do not claim an upstream fix applies when it requires an option the package does not enable.
 - Treat a major bump of the underlying client library as a semver-major of the node package when connection options or message shapes are user-facing. Do not downgrade dependencies just to satisfy an audit tool's suggested remediation.
-- Update maintained contracts and current documentation deliberately; do not rewrite historical changelogs, archived plans, or old release records merely to match the new version.
+- Update maintained contracts and current documentation deliberately; do not rewrite historical changelogs, archived plans, or old release records merely to match the new version. When a historical plan's own assumption goes stale during execution (an environment limitation lifts, a deferred scope item gets approved), append a dated amendment section rather than editing the original text — match whatever append-only convention the project's own prior documents already use instead of inventing a new one.
 
 ## Test the Right Layer
 
@@ -137,6 +140,10 @@ Search for every user-facing label and option before changing it. A change is in
 | Coverage claim | Run the coverage command before calling coverage healthy |
 
 Prefer event-driven completion, unique temporary directories, guarded cleanup, and timeouts that fail with useful diagnostics. Avoid shared fixed `/tmp` names and sleeps used as proof that asynchronous work finished. For native focused tests, invoke the runner on the file directly; appending a filename to an npm script that already contains a glob may still run the whole suite.
+
+A fixed wait is not always the "sleep as completion proof" antipattern: waiting on the real, observable signal is still the primary proof, but a brief bounded settle *after* that signal, specifically to prove a negative (no error, no stray rejection, nothing else fired), is legitimate — the signal ends the wait; the settle only gives a would-be side effect room to appear before asserting its absence. For a component with no output and no failure path to observe in the tested scenario (e.g. a zero-output node's success case), poll the actual side effect it is supposed to produce rather than guessing a delay, and reuse the project's existing poll-until-condition helper if one exists instead of inventing a second one.
+
+A test that regex-matches or otherwise pattern-matches raw source text (rather than parsing or evaluating it) is coupled to incidental formatting — quote style, trailing commas, indentation — not just to semantics. A formatter run is a distinct hazard class from a behavior change: it can break such tests with zero effect on runtime behavior. Write these patterns tolerant of either quote style and optional trailing commas up front, and always re-run them immediately after any formatting pass; passing before formatting is not evidence they still pass after.
 
 Know the test helper's actual failure semantics: when a node constructor throws, `helper.load(...)` still succeeds and the node is simply absent from `getNode(...)` — assert on node presence and on logged errors inside the proper test lifecycle, not on load rejection.
 
@@ -216,6 +223,10 @@ After a substantial incident, review, or release:
 | Retrying an editor flake with sleeps | Wait for real Node-RED readiness and remove supported first-run overlays |
 | Testing the working tree only | Pack, inspect, install, and run the published shape |
 | Calling an unavailable check “passed via fallback” | Report the fallback as substituted and keep the original check pending |
+| Assuming a client library's case-insensitive protocol means its convenience transforms are too | Reproduce the exact spelling the UI/dispatch path actually sends; transform registries are often exact-match |
+| Enumerating a pluginable/module surface from source-controlled definition files | Query the runtime's own live introspection call; loadable extensions often live outside that source tree |
+| Reformatting a file and assuming behavior-preserving tests still pass unchanged | Re-run text/regex-matching tests immediately after any formatter run |
+| Applying a fix's new semantics to every command on a shared dispatch path | Check whether another command on that path depends on the exact current behavior first |
 
 ## Example: Add a User-Facing Option
 
