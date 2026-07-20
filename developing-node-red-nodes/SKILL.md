@@ -19,6 +19,7 @@ Treat a Node-RED node as one synchronized contract across runtime behavior, edit
 6. Reproduce a reported bug on the real path before editing. Verify a suspected defect exists before planning its fix — platform defaults may already handle it. Trace all callers and sibling paths; the same defect commonly survives for years in a sibling node's copy of the code. Fix the shared root cause.
 7. Confirm hooks, formatters, and CI steps actually execute what documentation claims; configuration files can exist without being wired in.
 8. For CI-only failures, reproduce the exact command, supported Node.js version, worker concurrency, and relevant host/container boundary. A local pass on a different version, UID, or resource profile is not equivalent evidence.
+9. For CI-only timeouts in suites that start real Node-RED child processes, browsers, or containers, check test-file concurrency before changing product code. Serialize the constrained CI path first when contention explains the symptoms, and offer an explicit parallel script only for local hosts with enough headroom.
 
 ## Map the Change Surface
 
@@ -98,11 +99,12 @@ Search for every user-facing label and option before changing it. A change is in
 - Persist both value and type for TypedInput controls; evaluate stored string values with Node-RED utilities where appropriate.
 - Initialize conditional rows from stored configuration in `oneditprepare`, then keep them synchronized through control events. Validate both visible and hidden states.
 - Use native Node-RED controls, classes, labels, and CSS variables. Use numeric inputs with `min`, `max`, and `step` where applicable, and put units outside the field. Preserve keyboard access, focus behavior, contrast, and meaningful labels.
-- Treat editor templates as content injected into a host application. Inspect computed styles when Node-RED CSS or measured inline widths win; scope overrides to the dialog and use `!important` only to override a confirmed host rule. Check both standard and manually enlarged trays, including nested configuration dialogs, for overflow.
+- Treat editor templates as content injected into a host application. Inspect computed styles when Node-RED CSS or measured inline widths win; scope overrides to the dialog and use `!important` only to override a confirmed host rule. Check manually narrowed, standard, and enlarged trays, including nested configuration dialogs, for overflow and professional responsive composition; an expanded editor should still look intentional, balanced, and easy to scan.
 - Keep help synchronized with actual inputs, outputs, properties, defaults, errors, and examples. Follow the supported help script type and indentation rules for the declared Node-RED range. Use only markup the editor renders by default; replace unsupported diagram syntaxes with semantic HTML unless the package deliberately supplies a renderer.
 - Exercise real edit dialogs with Playwright. Wait for Node-RED's actual loader/readiness condition, not an arbitrary delay; disable telemetry, tours, or other first-run overlays through supported ephemeral test settings.
+- Replace fixed Playwright waits with observable editor state when possible: palette entries visible after load, target menus/help fields visible after clicks, and tray slide animations settled via browser animation state. After changing waits, run the full e2e suite once; faster waits that only pass one focused case can still destabilize another dialog path.
 - Scope browser assertions to stable semantic elements within the relevant row or dialog. Reproduce suite-only failures in the full suite before calling them flaky.
-- Inspect a screenshot for layout, spacing, clipping, conditional visibility, theme compatibility, and narrow viewports. DOM assertions alone do not prove visual quality.
+- Inspect screenshots across smaller and larger editor sizes for layout, spacing, clipping, conditional visibility, theme compatibility, and visual polish. DOM assertions alone do not prove visual quality.
 
 ## Secure Endpoints and External Data
 
@@ -143,6 +145,8 @@ Prefer event-driven completion, unique temporary directories, guarded cleanup, a
 
 A fixed wait is not always the "sleep as completion proof" antipattern: waiting on the real, observable signal is still the primary proof, but a brief bounded settle *after* that signal, specifically to prove a negative (no error, no stray rejection, nothing else fired), is legitimate — the signal ends the wait; the settle only gives a would-be side effect room to appear before asserting its absence. For a component with no output and no failure path to observe in the tested scenario (e.g. a zero-output node's success case), poll the actual side effect it is supposed to produce rather than guessing a delay, and reuse the project's existing poll-until-condition helper if one exists instead of inventing a second one.
 
+When a test intentionally waits for a configurable timeout, use the smallest valid configured value that proves the contract instead of a comfortable round number. Keep it above the implementation's documented minimum, update elapsed-time assertions to the new bounded window, and verify the real runtime or integration path that owns the timer.
+
 A test that regex-matches or otherwise pattern-matches raw source text (rather than parsing or evaluating it) is coupled to incidental formatting — quote style, trailing commas, indentation — not just to semantics. A formatter run is a distinct hazard class from a behavior change: it can break such tests with zero effect on runtime behavior. Write these patterns tolerant of either quote style and optional trailing commas up front, and always re-run them immediately after any formatting pass; passing before formatting is not evidence they still pass after.
 
 Know the test helper's actual failure semantics: when a node constructor throws, `helper.load(...)` still succeeds and the node is simply absent from `getNode(...)` — assert on node presence and on logged errors inside the proper test lifecycle, not on load rejection.
@@ -164,6 +168,7 @@ Treat test infrastructure as production code:
 - State bounded observations as bounded. A timeout proves "not observed within the window," not "never."
 - If test bodies finish at normal durations but files fail or hang, inspect teardown hooks and open handles before changing assertions. Nonessential deletion of already-disconnected, container-owned temp files may be best-effort; live processes, containers, sockets, and listeners may not.
 - Serialize Docker-heavy test files on constrained CI unless measured capacity and isolated resources justify parallelism. Size CI timeouts to include cold startup, cleanup, and diagnostic emission, but do not use larger timeouts as a substitute for finding a hang.
+- If a CI fix and an editor/runtime fix are independent, commit them separately by the failing job or behavioral purpose. Do not push committed work unless the user explicitly approves the push.
 
 ## Verify the Published Product
 
