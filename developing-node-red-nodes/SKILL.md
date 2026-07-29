@@ -9,6 +9,34 @@ description: Use when creating, modifying, debugging, testing, documenting, pack
 
 Treat a Node-RED node as one synchronized contract across runtime behavior, editor UI, lifecycle, help, tests, examples, dependencies, and npm packaging. Give runtime JavaScript and editor HTML equal weight. Make the smallest complete change and support every claim with reproduced behavior or an authoritative source.
 
+Keep this skill AI-provider neutral. Do not mention one agent, vendor, host command, or conversation product as the intended reader. Write for any capable coding agent that can read files, run commands, browse current docs when allowed, and edit a repository. Put project-specific facts, credentials, command lists, dependency pins, and release gates in the target repository's own instructions, not here.
+
+## Research and Validate
+
+1. Research before changing fragile or time-sensitive behavior. Use official Node-RED, Node.js, npm, browser, and dependency documentation first; use source code or installed package code when documentation is incomplete.
+2. Think from the real contract outward: runtime behavior, editor persistence, existing flows, package installation, and user documentation. A change that only passes a pure helper test can still be wrong in Node-RED.
+3. Write the smallest evidence-producing check that would fail if the lesson is wrong. Prefer parsing editor HTML, loading a real Node-RED runtime, installing a packed tarball, or inspecting a screenshot over source-text guesses.
+4. Validate after edits with the repository's own commands first, then with any broader checks needed by the changed surface. Report substitutions and skipped checks plainly.
+
+## Authoritative References
+
+Check current versions when compatibility, packaging, editor behavior, or public claims matter:
+
+- Node-RED creating nodes: https://nodered.org/docs/creating-nodes/
+- Runtime JavaScript file: https://nodered.org/docs/creating-nodes/node-js
+- Editor HTML file: https://nodered.org/docs/creating-nodes/node-html
+- Node properties: https://nodered.org/docs/creating-nodes/properties
+- Credentials: https://nodered.org/docs/creating-nodes/credentials
+- Configuration nodes: https://nodered.org/docs/creating-nodes/config-nodes
+- Node status: https://nodered.org/docs/creating-nodes/status
+- Help style guide: https://nodered.org/docs/creating-nodes/help-style-guide
+- Adding examples: https://nodered.org/docs/creating-nodes/examples
+- Packaging and npm metadata: https://nodered.org/docs/creating-nodes/packaging
+- Node-RED releases and newly introduced features: https://nodered.org/blog/
+- Node-RED source and editor patterns: https://github.com/node-red/node-red
+- npm package manifest and publish behavior: https://docs.npmjs.com/cli/v11/configuring-npm/package-json
+- Agent skill format and progressive disclosure: https://learn.chatgpt.com/docs/build-skills and https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
+
 ## Work Evidence-First
 
 1. Read applicable repository instructions, `package.json`, the smallest relevant source and tests, and recent related changes.
@@ -84,7 +112,8 @@ Search for every user-facing label and option before changing it. A change is in
 ## Keep the Editor UI Compatible
 
 - Register the same node type in runtime and editor files.
-- Runtime and editor files share no code path. Any helper that must exist in both (secret extraction, option normalization, validation) is a mirrored copy: mark each copy with an explicit stay-in-sync comment and test both sides.
+- Runtime and editor files share no code path, so any predicate needed in both (secret extraction, option normalization, validation, reserved-name lists) is a mirrored copy. Duplication is acceptable and often unavoidable; silent divergence is the defect, and no linter can see it — none of them reads across that boundary. Find the mirrors mechanically instead of by inspection, and enumerate rather than sample: list every `validate:` in the editor's `defaults` and name the runtime function each one mirrors. A literal sweep (strings and regexes present in both trees) is a fast first pass but an incomplete one — it finds mirrors that share distinctive text and silently misses those agreeing only on numbers, such as bound checks on ports, sizes, and timeouts. Enumerating found roughly four times as many pairs as the sweep did on a package where the sweep had already looked thorough. Then pin each pair with **one** case table driven through **both** sides. "Test both sides" is not enough on its own: two suites that each cover one side can both be green while the pair disagrees, and that pattern reads as coverage. Extract and *execute* the editor's copy — a sandboxed evaluation of the extracted function — rather than regex-matching its source, which proves the text exists, not that it classifies input identically. Assert the expected classification for each case, not merely that the two sides agree, or an edit applied to both copies keeps the test green while both are wrong. Include the boundary neighbours of any numeric or pattern range, because a table containing only in-range values cannot detect a widened pattern. Extracting an editor validator for execution usually means pulling the helper functions declared beside it in the same script block too, since validators commonly call a shared blank/normalize helper.
+- Divergence between an editor validator and its runtime check has a safe direction and a dangerous one, and only one of them is a defect. An editor **stricter** than the runtime causes friction: a value the runtime would accept shows as invalid. An editor **looser** is the bug — the node looks valid, deploys, and then fails on every message, and the failure surfaces far from the field that caused it. So assert `exact` agreement where the editor's verdict is a claim about what the runtime will do, and at minimum assert "never accepts what the runtime rejects" everywhere else; deliberate strictness then stays legal without hiding the dangerous case. Watch particularly for a validator whose runtime counterpart delegates to a platform API the editor cannot reach — header-name and header-value checks, URL parsing, codec lookups. The editor has to restate that grammar by hand, so it is where the looser direction is most likely and least visible; write the table against the real runtime rather than against your reading of the specification.
 - Add every editable property to `defaults` and provide a matching `node-input-<property>` control; use `node-config-input-<property>` for configuration nodes.
 - Element ids, `defaults` property names, and typedInput hidden-type fields are public API — tests, library integration, and saved flows depend on them. When replacing a widget, keep the id. Keep generated ids free of dots; jQuery parses `#node-input-x.y` as id-plus-class and the selector silently matches nothing.
 - Configuration-node references in `defaults` are required by the editor by default (`required: false` is the opt-out) — do not add redundant "required" validation for them; fix the runtime null-dereference instead.
@@ -99,7 +128,9 @@ Search for every user-facing label and option before changing it. A change is in
 - Persist both value and type for TypedInput controls; evaluate stored string values with Node-RED utilities where appropriate.
 - Initialize conditional rows from stored configuration in `oneditprepare`, then keep them synchronized through control events. Validate both visible and hidden states.
 - Use native Node-RED controls, classes, labels, and CSS variables. Use numeric inputs with `min`, `max`, and `step` where applicable, and put units outside the field. Preserve keyboard access, focus behavior, contrast, and meaningful labels.
+- Give every `<input type="password">` an explicit `autocomplete` token. A credential field in a node dialog is a secret being set, not a site login: without a token the browser's password manager offers to save it and can autofill a stored website password into it. `autocomplete="off"` is valid HTML, but most modern browsers and password managers ignore it for password fields, so it does not achieve that. Use `new-password` for a credential being set, which browsers honor as "do not fill an existing credential here"; reserve `current-password` for a field that really is an existing login password. Some opinionated linters additionally flag `off` on password inputs — treat that as a tool preference, not an HTML-validity error. Node-RED core omits `autocomplete` on its own credential inputs, so follow the standard rather than the surrounding code.
 - Treat editor templates as content injected into a host application. Inspect computed styles when Node-RED CSS or measured inline widths win; scope overrides to the dialog and use `!important` only to override a confirmed host rule. Check manually narrowed, standard, and enlarged trays, including nested configuration dialogs, for overflow and professional responsive composition; an expanded editor should still look intentional, balanced, and easy to scan.
+- Static analysis cannot see a node's editor content by default, because a node `.html` file is a container of `<script>` blocks rather than a document: the dialog template and help panel live inside `text/html` blocks, and the registration code inside a `text/javascript` block. HTML validators treat script content as opaque and JavaScript linters skip `.html` entirely, so a tool pointed at the file reports success while inspecting only the `<script>` tags — measure the ratio of in-block to out-of-block lines before trusting a clean result. To validate the markup, supply the validator a transformer that yields each `text/html` block as its own source with the block's starting line and column, so findings point at real file positions instead of an extracted copy. Expect to disable purely stylistic rules (inline styles, void-element style) that fight the host application's own conventions; keep the rules that encode a real contract, such as required form-control attributes. Do not gate on a tool whose every remaining finding is a deliberate project decision — it trains reviewers to ignore it. Before adopting a processor that lints embedded JavaScript, confirm it works with the linter's current major: such processors hook linter internals and break across major versions.
 - Keep help synchronized with actual inputs, outputs, properties, defaults, errors, and examples. Follow the supported help script type and indentation rules for the declared Node-RED range. Use only markup the editor renders by default; replace unsupported diagram syntaxes with semantic HTML unless the package deliberately supplies a renderer.
 - Exercise real edit dialogs with Playwright. Wait for Node-RED's actual loader/readiness condition, not an arbitrary delay; disable telemetry, tours, or other first-run overlays through supported ephemeral test settings.
 - Replace fixed Playwright waits with observable editor state when possible: palette entries visible after load, target menus/help fields visible after clicks, and tray slide animations settled via browser animation state. After changing waits, run the full e2e suite once; faster waits that only pass one focused case can still destabilize another dialog path.
@@ -192,14 +223,18 @@ Never flatten an expected failure or substitute into an unqualified verification
 
 ## Maintain This Skill
 
-After a substantial incident, review, or release:
+This skill is allowed to improve itself, but only from verified, reusable lessons.
+
+Trigger a skill update review after any substantial Node-RED custom-node incident, release, repeated review finding, or lesson from adjacent runtime work that changes how Node-RED nodes should be built, tested, packaged, or operated. If the lesson belongs to another domain such as Erlang/OTP, update that domain skill instead; copy it here only when it changes Node-RED node practice.
 
 1. Gather authorized, scope-limited conversation history and repository artifacts.
 2. Reproduce important claims; note where documentation, tests, tools, or prior agents were wrong.
-3. Add guidance only for a repeated, non-obvious, high-impact failure class. Put project-specific commands and facts in repository instructions instead.
+3. Add guidance only for a repeated, non-obvious, high-impact failure class. Put project-specific commands, credentials, package names, topology, and facts in repository instructions instead.
 4. Generalize names and examples. Replace stale guidance rather than appending exceptions.
-5. Re-run realistic trigger and non-trigger scenarios across intended AI providers when practical.
-6. Validate frontmatter and links, scan for provider/library-specific assumptions and placeholders, and keep the skill below 500 lines.
+5. Keep the file provider-neutral: no Claude-only, Codex-only, repository-only, or workspace-only assumptions unless they describe the portable skill format itself.
+6. Review past lessons before adding a new one; merge duplicates and delete guidance that no longer reflects current Node-RED, Node.js, npm, browser, or dependency behavior.
+7. Re-run realistic trigger and non-trigger scenarios across intended AI providers when practical.
+8. Validate frontmatter, links, Markdown, and line count. Keep the body below 500 lines; move long reference material to a `references/` file only when it is worth loading conditionally.
 
 ## Common Mistakes
 
@@ -232,6 +267,13 @@ After a substantial incident, review, or release:
 | Enumerating a pluginable/module surface from source-controlled definition files | Query the runtime's own live introspection call; loadable extensions often live outside that source tree |
 | Reformatting a file and assuming behavior-preserving tests still pass unchanged | Re-run text/regex-matching tests immediately after any formatter run |
 | Applying a fix's new semantics to every command on a shared dispatch path | Check whether another command on that path depends on the exact current behavior first |
+| Trusting a clean lint/validate run over a node's `.html` file | Confirm the tool sees inside `text/html` script blocks; supply a transformer, or it validated only the `<script>` tags |
+| Covering a runtime/editor mirrored predicate with a test per side | Drive one shared table through both and pin the expected value; per-side suites go green while the pair disagrees |
+| Hunting mirrored runtime/editor logic by reading files | Enumerate every editor `validate:` against its runtime counterpart; a literal sweep is a fast first pass that misses pairs agreeing only on numbers |
+| Treating any editor/runtime validator disagreement as equivalent | Editor stricter is friction; editor looser is the bug — the node deploys valid and then fails every message |
+| Restating a platform API's grammar in an editor validator from the spec | Write the case table against the real runtime; the editor cannot call the API, so this is where drift hides |
+| A case table holding only in-range values | Add the boundary neighbours, then mutate the predicate to prove the table constrains it |
+| Omitting `autocomplete` on a credential input, or setting it to `off` | Set `new-password`; `off` is valid HTML but ignored for password fields, so a manager still saves the secret and can autofill a stored one |
 
 ## Example: Add a User-Facing Option
 
