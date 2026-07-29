@@ -19,7 +19,9 @@ gate invocations for one repository — belong in that project's `AGENTS.md`, no
 here. §7 defines the boundary.
 
 **Read [The Ledger](#the-ledger) before starting work, and add to it when you
-learn something.** The rules in §1–§6 are generalisations of entries in it.
+learn something.** Most rules in §1–§6 are generalisations of entries in it; a few
+fill known gaps in Erlang/rebar3 practice that simply have not bitten anyone here
+yet. Both kinds belong, but only incidents get ledger rows.
 
 ---
 
@@ -69,6 +71,13 @@ directory. Then run each gate exactly as written. In particular:
 | `rebar3 ct` | `rebar3 ct --dir …` / `--suite …` — different discovery, different results |
 | "it compiles" | the formatter gate: run it, then `git status --porcelain` must be empty |
 | "the tests pass" | the linters also pass: formatter, spellcheck, dialyzer, version checks |
+
+**Record each gate's trigger, not just its command.** Gates do not all run on
+every push. One that fires only on a pushed tag, on a schedule, or on a label
+will not appear on your pull request, so enumerating commands without their
+triggers produces an incomplete list. Release-time gates deserve particular care:
+a version-consistency check that runs on tag push fails *after* the tag is
+already public, which is expensive to undo.
 
 **A gate you have not executed is not a gate you have passed.** Say "I did not run
 X" rather than implying coverage you do not have.
@@ -227,6 +236,34 @@ modules with:
 ```sh
 find _build/test -name '*.beam' -printf '%f\n' | sort | uniq -d
 ```
+
+### Dependencies live in two places
+
+`rebar.config` decides what is *fetched and compiled*; the `applications` list in
+`<app>.app.src` decides what is *started*. Adding a dependency to only the first
+gives a clean build and `undef` at runtime.
+
+```erlang
+%% rebar.config — pin to a tag or commit, not a branch
+{deps, [
+    {mylib, {git, "https://github.com/user/mylib.git", {tag, "1.2.3"}}},
+    {other, {git, "https://github.com/user/other.git", {ref, "aef728c"}}},
+    %% a library inside a monorepo subdirectory (rebar3 >= 3.14)
+    {sub,   {git_subdir, "https://github.com/user/mono.git", {tag, "1.0"}, "apps/sub"}}
+]}.
+```
+
+- **The dep name must match the application name** in the dependency's
+  `.app.src`, or rebar3 will fetch it and then fail to find it.
+- **Commit `rebar.lock`.** It pins the resolved commit, which is the only reason a
+  `{branch, …}` dep is reproducible for anyone else — and `rebar3 upgrade` moves
+  it. Prefer `{tag, …}` or `{ref, …}` so the intent is in the config, not just the
+  lock.
+- **Git dependencies cannot be published to Hex**, which requires every dep to be
+  a Hex package. If publishing is a goal, a git dep is a decision, not a detail.
+- **A new dependency enters the dialyzer PLT**, so expect a rebuild and possibly
+  warnings originating in someone else's specs.
+- Use an SSH URL (`git@github.com:user/repo.git`) for private repositories.
 
 ### Profiles change what is analysed
 
@@ -480,6 +517,7 @@ Rows are append-only; dates are when the lesson was recorded.
 | 2026-07-29 | A rule recommended `rm -rf` on a build directory while another section forbade destructive commands | A rule was written without checking it against the file's own principles | Clean through the build tool; cross-check a new rule against existing ones (§2, §5) |
 | 2026-07-29 | A recommended discovery script would fail wherever PyYAML is absent | Assumed an import was standard library because the authoring machine had it installed | Verify a tool exists before recommending it, and give a dependency-free fallback (§1) |
 | 2026-07-29 | A rule implied `ct --dir` itself recursively compiled nested suites | Rebar3 Common Test and profile `extra_src_dirs` discovery were conflated | Keep CT discovery rules separate from source-dir compilation rules (§3) |
+| 2026-07-29 | A project's documented gate list was missing a gate | Enumerated CI commands without checking each gate's trigger; the missing one runs only on a pushed tag | Record each gate's trigger, not just its command (§1) |
 
 ---
 
