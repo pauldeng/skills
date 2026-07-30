@@ -32,7 +32,7 @@ through everything else here.
 pattern across every session mined for this skill was an agent (sometimes
 this one, sometimes a different AI tool, sometimes a human-in-the-loop
 review of either) stating something was removed/fixed/tested/verified when
-it had only been *configured*, *attempted*, or *partially* done. Every
+it had only been _configured_, _attempted_, or _partially_ done. Every
 category below is a variation on that theme. The fix is always the same
 reflex: **go look at the actual artifact** — the built/packaged output, not
 just the source; the test's actual assertion, not just its name; the
@@ -44,7 +44,7 @@ sounds plausible.
 
 1. **Scope and contain first.** Security exposures, legal/license
    provenance problems, and unreachable-but-dangerous dead code get fixed
-   or deleted *before* anything else. Upgrading or polishing code that's
+   or deleted _before_ anything else. Upgrading or polishing code that's
    about to be deleted wastes the upgrade.
 2. **Strip cruft the fork doesn't need** before upgrading what remains —
    dead product surfaces, abandoned CI platforms, duplicate package
@@ -82,7 +82,7 @@ audit recent activity as surface area to review, not progress already made.
   access to signing keys or publish tokens.
 - **Tracked secrets and signing material.** Certificates, `.p12`/`.pfx`
   files, API keys — anything committed to git history. Removing them from
-  tracking only stops *future* exposure; say so explicitly rather than
+  tracking only stops _future_ exposure; say so explicitly rather than
   implying the past exposure is undone, especially if the repo is public
   or forked from a public upstream.
 - **Electron security posture.** `nodeIntegration`, `contextIsolation`,
@@ -113,10 +113,11 @@ audit recent activity as surface area to review, not progress already made.
 ## Common mistake categories, generalized
 
 Each of these actually happened. They're grouped by root pattern so the
-*shape* of the mistake transfers to a different codebase even though the
+_shape_ of the mistake transfers to a different codebase even though the
 specific names won't.
 
 ### "Removed" claims that only touched config, not files
+
 A task like "remove the Store/Snap distribution channel" gets marked done
 because the build target stops producing that artifact — but the icon
 assets, generator scripts, and entitlement files for it sit untouched and
@@ -126,8 +127,9 @@ you edited. The same applies to a UI feature, a CI job, or a dependency —
 "it doesn't run anymore" and "it's gone" are different claims.
 
 ### Dead code hiding behind a "no fix available" excuse
+
 A vulnerability scanner flags a dependency; the excuse on file is "still
-needed for feature X." Trace whether the vulnerable version is *actually*
+needed for feature X." Trace whether the vulnerable version is _actually_
 reachable from live code before accepting that excuse. On this project, a
 critical `protobufjs` CVE was blamed on a legacy protocol decoder — but
 that decoder actually used its own bundled, unaffected version, and the
@@ -138,6 +140,7 @@ imports, no dynamic `require`/`import()` reaching it, not referenced by
 any build target), then delete rather than patch around it.
 
 ### Hand-rolled replacements that regress the original's edge cases
+
 Removing a dependency and replacing its one used function with a few lines
 of hand-written code is usually the right call (see the ponytail-style
 "stdlib/native before dependency" instinct) — but only if the replacement
@@ -150,14 +153,15 @@ library replacement silently dropped support for most of the original
 library's locales down to a hidden fallback. **When you remove a
 dependency, write down what it actually did (read its source/tests if
 it's small) before replacing it, and test the replacement against the
-*same* range of inputs, not just the one path exercised in manual
+_same_ range of inputs, not just the one path exercised in manual
 testing.**
 
 ### Wrong assumptions about platform-specific derivation rules
+
 A legacy-data migration assumed the old application's data directory was
 named after `package.json`'s `name` field — but Electron (and most
 platform conventions) actually derive the user-data path from the
-product's *display* name, which can differ (a hyphenated package name vs.
+product's _display_ name, which can differ (a hyphenated package name vs.
 a spaced product name). The migration would have silently found nothing
 and started every real user over from scratch. **Before writing migration
 logic for platform-specific paths (data dirs, config dirs, registry keys,
@@ -168,18 +172,20 @@ version/path/convention" assumption — check it against current reality,
 not memory of how it usually works.
 
 ### Fail-open security defaults
-A security check that's supposed to *reject* an unsafe condition, written
-so its guard only fires when the unsafe condition is *positively
-detected* — leaving the unset/undefined startup state (before anything has
+
+A security check that's supposed to _reject_ an unsafe condition, written
+so its guard only fires when the unsafe condition is _positively
+detected_ — leaving the unset/undefined startup state (before anything has
 been positively confirmed either way) silently accepted. Concretely: an
 IPC sender-trust check that only rejects a message when a trusted frame
-exists *and* doesn't match — meaning before any trusted frame is ever
+exists _and_ doesn't match — meaning before any trusted frame is ever
 recorded (e.g., at app startup), everything is accepted by default. Audit
-every security predicate's behavior in its *unset* state, which is usually
+every security predicate's behavior in its _unset_ state, which is usually
 the actual state at boot — that's the state most likely to be missed
 because it's not the branch anyone writes a test for.
 
 ### A "wait for one async callback to fire, gate future work on it" pattern that can get stuck forever
+
 Any code shaped like: set a flag to "busy," schedule a callback (interval
 timer, `requestIdleCallback`, `postMessage`, an IPC round-trip), and only
 reset the flag inside that callback — with nothing else that can reset it
@@ -199,6 +205,7 @@ gap: if the scheduled work can throw, the flag reset needs to be in a
 `finally`, not the last line of the happy path.
 
 ### Stale packaged output surviving a "removed" claim
+
 Old UI strings or license text kept shipping in the actual built bundle
 after being deleted from source, because the bundler wasn't configured to
 clean its output directory before rebuilding. **After any "removed X"
@@ -208,6 +215,7 @@ output for X** (grep the built JS, list the packaged locales directory,
 source tree.
 
 ### Orphaned test/config that references something already removed
+
 After removing a feature and its CLI flags, the test file and npm script
 that exercised it survived, permanently broken, because the regression
 guard scanning for reappearing removed surfaces explicitly excluded the
@@ -231,7 +239,7 @@ up by it.
   `exec`/`run` wrappers need an explicit `--` separator before
   passthrough arguments; without it, flags meant for the underlying tool
   (like "don't publish," "output directory") can be silently dropped while
-  the wrapper still exits 0. Confirm the *actual* command the underlying
+  the wrapper still exits 0. Confirm the _actual_ command the underlying
   tool received (its own verbose/debug log), not just the wrapper's exit
   code.
 - **Regex or substring-based policy/regression tests can rubber-stamp
@@ -246,7 +254,7 @@ up by it.
 - **"Verified" claims need to name what actually couldn't be checked.**
   Sandbox enforcement, a portable Windows executable's ability to actually
   launch, a Flatpak's ability to actually run under `flatpak run` — all of
-  these can be *built* and inspected without ever being *exercised*, for
+  these can be _built_ and inspected without ever being _exercised_, for
   environment reasons (no root to fix a SUID helper's permissions, no
   Windows/Wine host, no display). State plainly which half happened and
   which didn't, in the same sentence — "built and inspected, not launched"
@@ -275,7 +283,7 @@ up by it.
   (`app.isPackaged`) — not a CLI flag or environment variable alone, which
   a packaged production binary's user could still pass.
 - Any CI-only or test-only opt-in flag (a debug port, a "skip this check"
-  flag) needs to be gated on *both* the flag *and* an unpackaged/non-production
+  flag) needs to be gated on _both_ the flag _and_ an unpackaged/non-production
   state together — gating on the flag alone means anyone launching the
   packaged binary with that flag gets the same bypass.
 - A platform API reporting "security feature available" can be lying by
@@ -284,7 +292,7 @@ up by it.
   Treat "available but backed by a known-insecure fallback" the same as
   "unavailable," not as success.
 - Electron-builder (or similar) "publish never"/"don't auto-publish" flags
-  need to be set in *both* the invocation and the manifest — some tools
+  need to be set in _both_ the invocation and the manifest — some tools
   still auto-publish on CI whenever publish credentials are present in
   the environment, regardless of a one-off invocation flag.
 - A packaging target's underlying tool can hardcode a dependency on a
@@ -299,6 +307,33 @@ up by it.
   everyone to ignore it — every future PR fails regardless of what it
   touches. Scope a new blocking gate to what's currently clean, and track
   the rest as a separate, explicitly non-blocking remediation item.
+
+## Desktop tool UI modernization pitfalls
+
+- **Professional inspection tools are not landing pages.** Optimize for
+  unambiguous work: selected object, current value, history, and primary
+  actions should stay in one working surface when the user's task depends
+  on comparing them. Extra whitespace above the active object is waste in
+  a dense debugger-style app.
+- **Large structured payloads are normal data, not edge cases.** Test UI
+  with realistic JSON/XML/text payloads, not short demo strings. Current
+  values and history rows need readable formatting controls, syntax
+  highlighting where appropriate, copy actions, and scroll/wrap containment
+  that survives resizing.
+- **Directionality must be visually explicit.** Received vs. published,
+  input vs. output, retained vs. live, and local draft vs. broker state
+  should not be distinguishable only by reading small text labels.
+- **Removing a UI action means removing the whole surface area.** Delete
+  the visible button, keyboard shortcuts, tests/scenarios, dead components,
+  and any privileged IPC/preload methods that existed only for that action.
+  Conversely, when the owner says a related action should remain (for
+  example non-recursive retained-message clearing), verify that specific
+  path still works.
+- **Visual verification needs the real workflow.** For protocol/debugging
+  apps, launch the real app, connect to a real local service when
+  available, feed live data, wait long enough to see history accumulate,
+  exercise dialogs and advanced options, and resize the window before
+  calling a UI redesign verified.
 
 ## Process lessons
 
@@ -325,11 +360,11 @@ up by it.
   after.
 - **When several genuinely separate fixes end up tangled in the same
   file's uncommitted diff, they can still be split into clean, separate
-  commits**: temporarily edit the working file back to the *other* fix's
+  commits**: temporarily edit the working file back to the _other_ fix's
   state, stage just the target fix, then restore the other fix's change
   in the working tree (still uncommitted). The same technique applies to
   a shared lockfile: temporarily restore a dependency you're removing
-  in a *later* commit, reinstall to regenerate a lockfile diff scoped to
+  in a _later_ commit, reinstall to regenerate a lockfile diff scoped to
   just the current commit's change, commit that, then re-remove and
   reinstall again to get back to the full target state for the next
   commit. Verify a staged-only subset is self-consistent before
