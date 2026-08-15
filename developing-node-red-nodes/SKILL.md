@@ -49,6 +49,18 @@ Context is a budget, and spending it badly is a common way a capable agent produ
 - Do not re-read a file to confirm an edit landed. An edit tool reports its own failure.
 - Prefer one command that answers several questions to several that each answer one.
 
+## Document in Layers
+
+Instruction files an agent loads unprompted — `AGENTS.md`, its vendor-specific equivalents, and their nested per-package variants — are a per-request tax: every token is paid on every task, relevant or not. Models follow on the order of a couple of hundred instructions reliably, so a file that buries twenty rules in prose gets worse compliance than one that states them plainly and links the rest.
+
+- Keep the rule where it always loads; move the reasoning to a linked file read on demand. A rule an agent has not loaded is a rule it will break, so compress the justification, never the instruction. One imperative line each, plus a pointer to the file explaining what each prevents.
+- Before moving content out, confirm the destination actually receives it. Reasoning that exists in only one place is knowledge, not duplication — relocating it is a move, and deleting it because it "should already be" in the architecture document loses it silently.
+- Do not inventory the file system. Paths drift, and a stale path is worse than none. State the convention that governs where code goes and why it matters; let the reader list the directory.
+- Prefer role-based links to a table of contents: name what each document answers, so a reader can decide whether to open it without opening it.
+- Say things once. Guidance repeated in a root file, a nested file, and a code comment drifts into three versions that disagree. Keep one home and reference it.
+- After renaming or removing a heading, search the whole repository — documents, source comments, tests — for the old name. A cross-reference to a section that no longer exists teaches an agent to distrust the map.
+- Apply to prose the test you would apply to code: is this needed on every visit, or only when touching one surface? The second belongs behind a link.
+
 ## Authoritative References
 
 Check current versions when compatibility, packaging, editor behavior, or public claims matter:
