@@ -18,6 +18,37 @@ Keep this skill AI-provider neutral. Do not mention one agent, vendor, host comm
 3. Write the smallest causal check that fails when the claimed behavior is broken. Prefer parsing or executing editor HTML, loading a real Node-RED runtime, installing a packed tarball, or inspecting a screenshot. Do not substitute source-text presence or a nearby proxy for behavior.
 4. Validate after edits with the repository's own commands first, then with any broader checks needed by the changed surface. Report substitutions and skipped checks plainly.
 
+## Challenge the Requirement
+
+A requirement is a hypothesis about what will help, formed before the code was read. It can be wrong, and implementing it faithfully anyway produces working code that solves the wrong problem — the most expensive outcome available, because it passes review.
+
+- Read the requirement against the code before accepting it. When the codebase already solves the problem, already solves a superset of it, or shows why the proposed approach cannot work, say so before building.
+- When you disagree, say it once, plainly, with evidence: what was asked, what the code shows, what you recommend instead, and what the alternative costs. Then follow the decision. Re-arguing a settled point wastes the reviewer's attention; staying silent the first time wastes their week.
+- Separate "this requirement is wrong" from "this requirement is unfamiliar". Verify before dissenting — an odd-looking constraint is often a scar from a real incident, and the comment explaining it may be the only record.
+- A request that would delete tests, weaken a check, or skip verification needs confirmation rather than compliance. State precisely what coverage is lost, then let the human decide.
+- Apply the same scepticism to your own earlier findings. A review item that does not survive re-measurement should be withdrawn out loud, not quietly implemented because it was already promised.
+- Ask when the answer changes what you build and you cannot derive it. Do not ask in order to hand back a decision you are equipped to make.
+
+## Design Simply, and Reuse What Exists
+
+- Prefer the simplest construction that satisfies the requirement and its stated failure modes. Complexity must be paid for by a requirement — not by symmetry, anticipated need, or the shape of a familiar pattern.
+- Do not add an abstraction with one implementation, configuration for a value that never varies, or indirection that only forwards. Each charges every future reader and returns nothing until a second case exists.
+- Reach for the platform first: the standard library, then a dependency already present, then existing code in this repository, and only then something new. Re-implementing a primitive the runtime already ships is a defect carrying permanent maintenance cost, not a neutral style choice.
+- Before designing anything non-trivial, look at how mature, widely-used projects in the same ecosystem solved it, and adopt their shape unless you can state why it does not fit. Conventional structure is cheaper to review, cheaper to hand over, and has already absorbed failure modes you have not met.
+- Deduplicate by the rule in the change workflow below: merge identical copies that must move together, not code that merely rhymes.
+- Deleting code is a legitimate and preferred outcome. Prefer removing a special case to generalizing it.
+
+## Work Economically
+
+Context is a budget, and spending it badly is a common way a capable agent produces a worse result than it could have.
+
+- Answer a yes/no question with the cheapest command that yields it. `grep -c`, `diff -q`, `wc -l`, and a targeted `sed -n` range settle most questions without pulling a file into context. Read a whole file when you must reason about it, not to check whether something is present.
+- Measure before asserting. Claims about duplication, size, dead code, or "nothing uses this" are cheap to verify and expensive to get wrong; a review built on recollection will contain findings that do not survive a `diff`.
+- Commit each verified checkpoint. Uncommitted work is the only work that cannot be recovered — from a revert, a crash, or a lost session — and re-deriving it is the most expensive failure available. Commit when a coherent unit passes its checks, not when the whole task ends.
+- Run the narrowest check that can fail first; run the full gate once, at the end. A full-suite run to learn what one test file would have told you is pure cost.
+- Do not re-read a file to confirm an edit landed. An edit tool reports its own failure.
+- Prefer one command that answers several questions to several that each answer one.
+
 ## Authoritative References
 
 Check current versions when compatibility, packaging, editor behavior, or public claims matter:
@@ -69,6 +100,12 @@ Search for every user-facing label and option before changing it. A change is in
 8. Run the narrow check first, then all required broader checks.
 9. Review the final diff for accidental artifacts, stale documentation, unsupported claims, and changes to historical records. Do not label any artifact approved; plans and specs are drafts until a human says otherwise.
 
+Duplication is a judgement, not a count. Before proposing that repeated code be merged:
+
+- Diff the candidates. Byte-identical copies that must change together are a defect: the divergence is invisible to every linter, and the copies drift silently until one behaves differently under a case no test covers. Blocks that merely look similar but are independently tailored to their call sites are not that defect, and merging them behind a union-of-all-options parameter list makes the shared thing harder to read than the copies were.
+- When you do merge, diff the **defaults and signatures**, not just the bodies. Two helpers with identical logic and different default timeouts, intervals, or limits will silently change the behavior of every call site that relied on the old default.
+- When the platform forbids sharing — editor scripts that cannot import, generated files, a manifest that must restate a value — keep the copies and add a test asserting they are identical. That converts "must remember to edit all of them" into a failing check, at a fraction of the cost and risk of forced deduplication.
+
 ## Preserve Runtime Contracts
 
 - Call `RED.nodes.createNode(this, config)` before using node features.
@@ -76,6 +113,7 @@ Search for every user-facing label and option before changing it. A change is in
 - Establish an async waiter/correlation before `send`, or retain terminal settlement for late waiters. Downstream Node-RED nodes may execute synchronously before `send` returns.
 - When emitting independently mutable messages, clone the incoming message for each output and preserve ordering deliberately.
 - Await asynchronous input-handler work inside its try/catch. Fire-and-forget failures bypass Catch nodes. Call `done()` only when the side effect completed; test `done(error)` and the absence of unhandled rejections.
+- Check the awaits that sit *before* the try block, not only the ones inside it. A readiness or precondition await placed at the top of a handler is the easiest one to leave uncovered, and a rejection there produces the worst outcome available: an unhandled rejection no Catch node sees, with `done()` never called, so the message is silently stranded rather than failed. Either bring it inside the try, or make the awaited helper itself incapable of rejecting and say so where it is defined.
 - Call `done()` exactly once after completion. On failure call `done(error)` when available; otherwise use `node.error(error, msg)`. Keep warn/drop behavior distinct from catchable errors.
 - Treat a message value as present when it is neither `undefined` nor `null`, not when truthy. Test `0`, `false`, `""`, `[]`, and `{}`. In type dispatch, handle every type or add an explicit default.
 - Evaluate dynamic configuration (environment variables, expressions, typed values) at use time, not at node construction — construction-time evaluation freezes values that are supposed to be resolved per use and breaks environment-sourced settings.
@@ -97,7 +135,8 @@ Search for every user-facing label and option before changing it. A change is in
 ## Own Shared State and Lifecycle
 
 - Use a configuration node for genuinely shared connections or state. Keep instance state isolated unless sharing is intentional.
-- Resolve configuration-node ids with `RED.nodes.getNode(...)` and fail fast when dangling. Never use the raw id as the object or a missing resolution as a resource key.
+- Resolve configuration-node ids with `RED.nodes.getNode(...)` and fail fast when dangling. Never use the raw id as the object or a missing resolution as a resource key. Distinguish the failure modes rather than collapsing them: a dangling reference is "not deployed", a resolved node whose own configuration failed to validate is "deployed but unusable", and callers — especially admin endpoints — should report those differently.
+- A configuration node's constructor runs asynchronously with respect to the deploy that creates it. `RED.nodes.getNode(id)` returns null for a short window after a deploy call returns, so anything keyed on a deployed node — an admin endpoint, a test asserting registration — must wait for an observable signal that the node actually constructed, not assume the deploy response implies it.
 - Key shared resources by immutable configuration-node id, using the same key for acquire and release. Keep blocking and subscriber-style consumers dedicated when connection identity affects behavior.
 - Let long-lived consumers exit only on close. Retry failures with capped, jittered, nonzero backoff; expose retry status, cancel backoff during close, and set the stop flag before transport teardown.
 - External state can disappear. Recover on reconnect and on the specific missing-state error, but first confirm the client does not already supervise it.
@@ -194,7 +233,10 @@ Treat test infrastructure as production code:
 - A free-port probe has a close-before-bind race; prefer binding port `0` and retaining the listener, or document the residual race.
 - For a causal integration claim such as redeploy or restart behavior, temporarily bypass the action and confirm the test fails.
 - Audit every caller of a new wait helper. A helper that can remain pending is still unbounded when one caller forgets the outer deadline.
-- State bounded observations as bounded. A timeout proves "not observed within the window," not "never."
+- State bounded observations as bounded. A timeout proves "not observed within the window," not "never." A bounded non-observation must never be written into user-facing output — release notes, node help, README, an upstream issue — as a limitation of the system under test. Promoting "I did not see it in 15 seconds" into "this does not work" ships a false claim about someone else's software, and the correction costs more than the wait would have. Before publishing any such claim, reproduce it deliberately with a far longer bound and an independent observation of the underlying state.
+- An accumulating buffer cannot prove a *second* occurrence. Log text, a `received` array, and a request list all still match the first occurrence, so "wait until the log contains X" returns instantly after a restart that has not yet re-logged X. Count occurrences before the action and wait for the count to increase, or observe something that resets.
+- Assert on the value that discriminates, not on mere presence. `find(r => r.key)` matches an earlier, stale entry in an accumulating collection; `find(r => r.key === expected)` is what the test meant.
+- Every behavior a fake reproduces should have a real-system counterpart proven somewhere, and a standing test should enforce that pairing. Fakes justify themselves by producing what the real system cannot be commanded to produce — a specific error status, a truncated body, a response that never ends — but that same freedom lets a fake encode a belief about the real system that is simply wrong. Assumed error codes and status semantics are where this bites.
 - If test bodies finish at normal durations but files fail or hang, inspect teardown hooks and open handles before changing assertions. Nonessential deletion of already-disconnected, container-owned temp files may be best-effort; live processes, containers, sockets, and listeners may not.
 - Serialize Docker-heavy test files on constrained CI unless measured capacity and isolated resources justify parallelism. Size CI timeouts to include cold startup, cleanup, and diagnostic emission, but do not use larger timeouts as a substitute for finding a hang.
 - If a CI fix and an editor/runtime fix are independent, commit them separately by the failing job or behavioral purpose. Do not push committed work unless the user explicitly approves the push.
