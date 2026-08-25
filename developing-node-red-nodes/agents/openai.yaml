@@ -1,0 +1,10 @@
+interface:
+  display_name: Developing Node-RED Nodes
+  short_description: Build and verify production Node-RED custom nodes
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
