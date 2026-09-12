@@ -1,0 +1,83 @@
+<script type="text/javascript">
+  RED.nodes.registerType("acme-out", {
+    category: "acme",
+    color: "#a6bbcf",
+    icon: "font-awesome/fa-paper-plane",
+    align: "right",
+    inputs: 1,
+    outputs: 1,
+    inputLabels: "message to send",
+    outputLabels: "send result",
+    defaults: {
+      name: { value: "" },
+      server: { value: "", type: "acme-server" },
+      topic: { value: "topic", required: true },
+      topicType: { value: "msg" },
+      timeout: {
+        value: 30,
+        validate: function (v) {
+          return String(v).trim() !== "" && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 2147483;
+        },
+      },
+    },
+    label: function () {
+      return this.name || (this.topicType === "str" ? this.topic : "acme out");
+    },
+    paletteLabel: "acme out",
+    oneditprepare: function () {
+      $("#node-input-topic").typedInput({
+        default: "msg",
+        typeField: "#node-input-topicType",
+        types: ["msg", "flow", "global", "str", "env", "jsonata"],
+      });
+    },
+  });
+</script>
+
+<script type="text/html" data-template-name="acme-out">
+  <div class="form-row">
+    <label for="node-input-server"><i class="fa fa-server"></i> Server</label>
+    <input type="text" id="node-input-server" />
+  </div>
+  <div class="form-row">
+    <label for="node-input-topic"><i class="fa fa-tasks"></i> Topic</label>
+    <input type="text" id="node-input-topic" />
+    <input type="hidden" id="node-input-topicType" />
+  </div>
+  <div class="form-row">
+    <label for="node-input-timeout"><i class="fa fa-clock-o"></i> Timeout</label>
+    <input type="number" id="node-input-timeout" min="0" max="2147483" step="1" placeholder="30" style="width: 6em" />
+    <span>seconds (0 = no deadline)</span>
+  </div>
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name" />
+  </div>
+</script>
+
+<script type="text/markdown" data-help-name="acme-out">
+  Sends `msg.payload` to the configured Acme topic and passes the message on with the send result.
+
+  ### Inputs
+
+  : payload (string | number | boolean | Buffer | object) : Body to send; null/undefined and unserializable values are rejected. Objects are JSON-encoded. `0`, `false`, and `""` are sent as-is.
+  : topic (string) : Overrides the configured topic.
+  : timeout (number) : Overrides the configured timeout in seconds.
+
+  ### Outputs
+
+  : acme (object) : Send result (`topic`, `bytes`) merged into `msg.acme`. All other message properties are preserved.
+
+  ### Details
+
+  The topic can come from the message, flow or global context, a string, an environment variable, or a JSONata expression. `msg.topic` always wins when present.
+
+  Timeout is an integer from 0 to 2147483 seconds; `0` disables the input deadline. The deadline covers topic evaluation, connection readiness, and sending. Shared connection startup has a separate 10-second bound. The bundled client is a loopback demonstration, with no external server or reconnect behavior. A real adapter must fail producer operations when disconnected rather than queue them. Failures are reported through `done(error)`, so a Catch node receives them with `error.code`.
+
+  > [!TIP]
+  > Wire a Catch node to handle `NOT_CONNECTED`, `INVALID_MESSAGE`, and `TIMEOUT` explicitly.
+
+  ### References
+
+  - [Acme documentation](https://example.invalid/docs) - protocol limits and options
+</script>

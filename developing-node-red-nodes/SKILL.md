@@ -1,85 +1,69 @@
 ---
 name: developing-node-red-nodes
-description: Develop, modify, debug, test, review, document, package, and release Node-RED custom nodes. Use for Node-RED runtime JavaScript, editor HTML, configuration nodes, credentials, lifecycle resources, admin endpoints, example flows, dependency adapters, test infrastructure, npm packaging, compatibility checks, and release verification. Apply when a task touches a Node-RED node package or its runtime/editor contract.
+description: Designs, implements, tests, reviews, and maintains Node-RED custom nodes and packages for Node-RED 5+ on Node.js 24+, including runtime JavaScript, editor HTML, configuration nodes, shared connections, help, examples, tests, and packaging. Use for a new node-red-contrib package or any change to an existing Node-RED node package; load release guidance only when publishing is in scope.
 ---
 
 # Developing Node-RED Nodes
 
-Treat each node as one contract spanning runtime behavior, editor UI, lifecycle, help, tests, examples, dependencies, and npm packaging. Give runtime JavaScript and editor HTML equal weight. Make the smallest complete change and support claims with reproduced behavior or authoritative evidence.
+Treat runtime, editor, help, examples, and packaging as one public contract. Optimize total work to a correct, verified result: reuse proven APIs and tests, decide consequential contracts once, and avoid speculative architecture or repeated research. A short answer or a green static checker alone does not establish correctness.
 
-Keep project-specific commands, versions, credentials, topology, and release gates in repository instructions rather than this skill.
+## Start with the task
 
-## Provider Portability
+Read the request, applicable repository instructions, package metadata, and the smallest owning source/tests. Target Node-RED 5 or newer on Node.js 24 or newer. Do not add or keep compatibility for Node-RED 4 or Node.js 22 (Node-RED 5 itself needs 22.9; the package floor is 24). Preserve an existing package's other conventions.
 
-Keep the core skill portable across capable coding agents and hosts. Do not depend on provider-specific model names, orchestration primitives, tool names, hidden system features, or conversation products.
+- **Design:** read [requirements-and-design.md](references/requirements-and-design.md). Produce the smallest implementation-ready contract, resolve consequential unknowns with focused probes, and hand it off once. Do not scaffold an implementation for a design-only request.
+- **Implement an accepted design:** reuse its decisions and evidence; read only references for affected surfaces below. Reopen a decision only when requirements or evidence change. A stateless node needs no connection/config-node architecture.
+- **Fix or review:** trace the real path and sibling callers, reproduce the suspected defect, then use the matching section of [known-mistakes.md](references/known-mistakes.md). Preserve behavior outside the bug. Add a causal regression check when implementing a fix; keep reviews within their authorized read-only scope.
+- **Multi-step work or handoff:** use [implementation-plan.md](references/implementation-plan.md) only when a compact task list or decision handoff helps. Continue authorized work; local completion does not require a commit, hosted CI, or a release.
 
-- Express operations by capability: inspect/search files, edit code, run commands/tests, inspect diffs, and consult current documentation when available. Adapt those operations to the host's tools.
-- Treat provider-specific metadata as optional integration only; it must not be required to understand or execute `SKILL.md` or its references.
-- Keep paths relative to the skill directory and keep all conditional guidance directly reachable from `SKILL.md`.
-- If a host lacks a capability needed for a verification step, use the closest safe evidence available and report the limitation rather than inventing success.
+## References by affected surface
 
-## Workflow
-
-1. Read applicable repository instructions, `package.json`, and the smallest relevant source and tests.
-2. Read the editor `defaults` and credentials definitions before reasoning about runtime configuration values.
-3. Identify affected surfaces and load only the matching reference files below.
-4. Reproduce or verify the behavior before editing. Treat historical claims as leads, not evidence.
-5. Decide compatibility and failure semantics before implementation. Follow the task/repository compatibility policy; do not add compatibility machinery unless required.
-6. Add the smallest causal regression or characterization test that proves the intended behavior.
-7. Implement the minimum root-cause fix using Node-RED/Node.js APIs or existing dependencies where practical.
-8. Synchronize every affected surface: runtime, editor, help, examples, tests, package metadata, and callers.
-9. Run the narrowest useful validation first, then broader checks justified by the changed surface.
-10. Review the final diff for stale claims, accidental artifacts, unsupported behavior changes, and incomplete cleanup.
-
-## Load References on Demand
-
-- **Runtime, async work, configuration nodes, shared resources, reconnect, shutdown, or status:** read [references/runtime-lifecycle.md](references/runtime-lifecycle.md).
-- **Editor HTML, defaults, validation, TypedInput, credentials, help, accessibility, Playwright UI, or admin endpoints:** read [references/editor-security.md](references/editor-security.md).
-- **Tests, CI-only failures, event waits, timeouts, fakes, ports, Docker, or coverage:** read [references/testing-ci.md](references/testing-ci.md).
-- **Dependencies, adapters, npm packaging, compatibility matrices, examples, publishing, or release verification:** read [references/dependencies-release.md](references/dependencies-release.md).
-- **Uncertain/current Node-RED contracts, research, documentation claims, or skill maintenance:** read [references/research-docs.md](references/research-docs.md).
-
-Do not load every reference by default.
-
-## Core Node-RED Contracts
-
-- Call `RED.nodes.createNode(this, config)` before using node features.
-- Keep the runtime and editor registration type identical.
-- Preserve incoming message properties unless the node contract explicitly replaces them.
-- Use the `send` and `done` contract supported by the package's declared Node-RED range; report async failures through Node-RED rather than unhandled rejections.
-- Treat configured/message values as present when they are not `undefined`/`null`; do not accidentally reject valid falsy values such as `0`, `false`, or `""`.
-- Evaluate dynamic values at the point their contract requires, not automatically at node construction.
-- Give every timer, listener, watcher, socket, child process, correlation, retry, and shared resource one clear owner and clean it up on `close`.
-- Use configuration nodes for genuinely shared connections/state and resolve them with `RED.nodes.getNode(...)`.
-- Store secrets in Node-RED credentials, not exported flow properties.
-- Protect admin endpoints with the narrow required permission, validate inputs at the boundary, and bound/redact returned errors.
-- Prefer observable completion over sleeps or polling. Register waits before triggering work and bound operations that can hang.
-- Test behavior through parsing, execution, real Node-RED loading, HTTP, browser behavior, or packed artifacts. Do not use raw source-text matching as a proxy for semantic behavior.
-- Verify dependency behavior against the installed/resolved version, not memory or an unrelated upstream branch.
-- Test the packed tarball when package layout, dependencies, examples, or publish behavior changes.
-
-## Change-Surface Guide
-
-| Surface | Inspect when relevant |
+| Surface | Read |
 |---|---|
-| Runtime | constructor, input handler, message shape, async handoff, errors, status, resources, close |
-| Editor | registration, defaults, credentials, controls, edit hooks, validation, help, accessibility |
-| Shared state | config-node ownership, consumers, reconnect/redeploy, teardown |
-| HTTP | permissions, validation, response bounds, disconnect cleanup |
-| Dependencies | installed API, defaults, resolved versions, engines/peers |
-| Public usage | README, node help, examples, migration notes, troubleshooting |
-| Package/release | `node-red.nodes`, runtime dependencies, engines, packed files, CI, registry |
-| Verification | focused tests, editor tests, integration, package install, compatibility, coverage |
+| Runtime, input errors, async work, shared connections, close/redeploy | [runtime-and-lifecycle.md](references/runtime-and-lifecycle.md) |
+| Editor, validators, credentials UI, help, examples, themes | [editor-ui.md](references/editor-ui.md) |
+| Runtime harness, browser tests, integration, CI, packaging checks | [testing.md](references/testing.md) |
+| Repository documentation, package metadata, CI/release setup, publishing | [docs-and-release.md](references/docs-and-release.md) |
+| Cross-review, authorization, evidence reporting, multiple agents | [ai-working-agreement.md](references/ai-working-agreement.md) |
+| Skill maintenance after a verified reusable lesson | [lessons-log.md](references/lessons-log.md) |
 
-Search all user-facing labels, property names, and options before changing them. A change is incomplete when runtime, editor, help, examples, tests, or saved flows disagree unintentionally.
+Read the relevant section, not every reference. Keep one canonical decision/evidence record; the implementation AI should receive decisions, public contracts, ownership, acceptance checks, and unresolved risks, not the designer's entire transcript.
 
-## Verification Reporting
+## Core contracts
 
-Report verification precisely:
+1. Call `RED.nodes.createNode(this, config)` first; keep runtime/editor registered types identical.
+2. Preserve message properties; use `(msg, send, done)` on supported modern runtimes. Guard validation and awaited work together; complete each input exactly once with `done()` or `done(error)`. Catch receives the code at `msg.error.code`.
+3. Decide absence, valid falsy values, override precedence, and invalid-input behavior explicitly. Editor validation is not runtime validation: imported flows and messages bypass it.
+4. Give every resource and pending operation one owner. Bound startup/requests/close; cancel on shutdown, guard late completion, remove listeners, and test partial redeploy when resources are involved.
+5. Prefer native APIs and existing dependencies; a config node only for truly shared state. `async`/`await` only: no `.then` chains and no `new Promise` in runtime or test code (wrap callback APIs with `promisify`, events with `once`/`for await`); waits are event-driven, timers only for deadlines, backoff, debounce. `scripts/check-async-style.mjs` enforces it; a justified exception carries an inline `// allow-promise:` or `// allow-timer:` reason. Syntax does not prove rejection handling: still await inside the error boundary.
+9. Documented Node-RED APIs only: `RED.nodes.*`, `RED.util.*`, `RED.httpAdmin` with `RED.auth.needsPermission`, `RED.settings`, `RED.log`, `RED.validators`, `RED.editor.createEditor`, `RED.library`, `RED.notify`. Editor internals such as the output-map JSON are not a contract; use one static output plus a routing field instead of dynamic per-rule outputs.
+6. Use Node-RED credentials for secrets. Protect admin routes, validate external input, bound/redact diagnostics, and preserve accessibility.
+7. Pair consequential behavior changes with the smallest test that distinguishes correct from broken behavior; prove a regression test fails with the fix absent where practical. Run broader checks only when required or justified by the changed surface.
+8. Verify uncertain/version-sensitive APIs against official docs and the targeted installed source. Record version and evidence once; recheck when the version or relevant contract changes.
 
-- **Passed:** exact command/check and meaningful result.
-- **Failed:** exact command/check, failure, and whether it is product or environment related.
-- **Not run:** reason and what remains unverified.
-- **Substituted:** what ran instead, what it proves, and what it does not prove.
+## Reusable assets and checks
 
-Never claim visual quality from DOM assertions alone, compatibility from one version, or release success from local tests alone.
+For a connection-backed node, adapt only the needed parts of `assets/node/`, `assets/test/`, and `assets/repo/`. The client is an explicit loopback stub: replace it and test the real transport before claiming network behavior. A simple transform can start with just package.json, runtime JS, editor HTML, and one focused test. Copy only scripts wired into the project; `validate-skill.mjs` belongs to this skill, not generated packages.
+
+- `node scripts/check-package.mjs [dir]`: local metadata, registration, and packed-file sanity checks; `--release` adds publication metadata requirements. It is not the official Flow Library scorecard or a clean-install test.
+- `node scripts/check-editor-contract.mjs [dir]`: advisory source heuristics for conventional static registrations. Warnings need investigation; runtime reads, composite widgets, and validator semantics require execution tests.
+- `node scripts/check-async-style.mjs <paths>`: enforced gate (part of `npm run check`) for promise chains and constructors in runtime and test code and for sleeps or polling in tests; exceptions need an inline `allow-*:` reason.
+- `node scripts/validate-skill.mjs`: structure/links only; does not prove technical guidance, templates, or behavior.
+
+The real Node-RED harness observes deployed flows through admin APIs and comms. Reuse it for runtime integration; use smaller checks for pure logic. Check template CI and lint after adaptation, not merely `npm run check`.
+
+## Evidence and improvement
+
+Report **Passed**, **Failed**, **Not run**, or **Substituted**, with commands and practical limits. Do not claim visual quality from DOM assertions, compatibility from one version, release success from a dry run, or token savings from file size.
+
+For a substantial skill change, use [evals/scenarios.md](evals/scenarios.md): independently complete realistic tasks, record defects/rework and total tokens/time, and compare under the same conditions. Change guidance only when evidence supports it.
+
+## Evolve this skill
+
+1. After a release, a hardening pass, or a review round that found a real defect, append one entry to [lessons-log.md](references/lessons-log.md): date, package class (not name), symptom, root cause, rule, evidence (test or commit), status `logged`.
+2. Promote a lesson when it recurs or has high blast radius (data loss, crash, leaked secret, broken release): one or two lines in the owning reference, a row in `known-mistakes.md` if it is a defect class, a rule in a checker script if it is mechanically detectable; mark the entry `promoted`.
+3. Generalise names; repository specifics stay in the repository. Replace stale guidance instead of appending exceptions; append dated amendments to history, never rewrite it.
+4. Keep `SKILL.md` under 200 lines and each reference under 250; run `node scripts/validate-skill.mjs` and `node scripts/test-checkers.mjs` after every edit.
+5. When a rule changes, re-run the evals with a fresh agent; a rule the fresh agent misses is misplaced or too abstract.
+
+Authoritative starting points: [Node-RED creating nodes](https://nodered.org/docs/creating-nodes/), [Node-RED releases](https://github.com/node-red/node-red/releases), [Flow Library submission](https://flows.nodered.org/add/node), [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/). Use release-tagged source for version-specific claims.

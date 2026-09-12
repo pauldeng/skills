@@ -1,0 +1,72 @@
+<script type="text/javascript">
+  RED.nodes.registerType("acme-server", {
+    category: "config",
+    defaults: {
+      name: { value: "" },
+      host: { value: "localhost", required: true },
+      port: {
+        value: 5000,
+        required: true,
+        validate: function (v) {
+          return Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 65535;
+        },
+      },
+      tls: { value: false },
+      username: { value: "" },
+    },
+    credentials: {
+      password: { type: "password" },
+    },
+    label: function () {
+      return this.name || `${this.host}:${this.port}`; // never from credentials
+    },
+  });
+</script>
+
+<script type="text/html" data-template-name="acme-server">
+  <div class="form-row">
+    <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-config-input-name" placeholder="Name" />
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-host"><i class="fa fa-globe"></i> Host</label>
+    <input type="text" id="node-config-input-host" placeholder="localhost" />
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-port"><i class="fa fa-plug"></i> Port</label>
+    <input
+      type="number"
+      id="node-config-input-port"
+      min="1"
+      max="65535"
+      step="1"
+      placeholder="5000"
+      style="width: 8em"
+    />
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-tls"><i class="fa fa-lock"></i> TLS</label>
+    <input type="checkbox" id="node-config-input-tls" style="display: inline-block; width: auto; vertical-align: top" />
+    <span>Use TLS for the connection</span>
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-username"><i class="fa fa-user"></i> Username</label>
+    <input type="text" id="node-config-input-username" autocomplete="off" />
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-password"><i class="fa fa-key"></i> Password</label>
+    <input type="password" id="node-config-input-password" autocomplete="new-password" />
+  </div>
+  <div class="form-tips">Credentials are stored encrypted by Node-RED and never exported with the flow.</div>
+</script>
+
+<script type="text/markdown" data-help-name="acme-server">
+  Connection settings shared by all Acme nodes. One connection is opened per server configuration and shared by every node that uses it.
+
+  ### Details
+
+  The connection opens on first use. The bundled client is a loopback demonstration; it does not implement network I/O, TLS, authentication, or reconnects. Replace it with a verified adapter before production use. Nodes show `connecting`, `connected`, or `disconnected` from this shared state.
+
+  > [!NOTE]
+  > Blocking or subscribing nodes open their own dedicated connection; see the help of those nodes.
+</script>

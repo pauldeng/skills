@@ -1,0 +1,84 @@
+[
+  {
+    "id": "acme-ex1-comment",
+    "type": "comment",
+    "z": "acme-ex1",
+    "name": "Send a message",
+    "info": "Configure the acme-server node with your host and port, deploy, then click the inject. The debug node shows msg.acme with the send result.",
+    "x": 160,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "acme-ex1-inject",
+    "type": "inject",
+    "z": "acme-ex1",
+    "name": "hello",
+    "props": [{ "p": "payload" }, { "p": "topic", "vt": "str" }],
+    "payload": "hello",
+    "payloadType": "str",
+    "topic": "greetings",
+    "x": 150,
+    "y": 100,
+    "wires": [["acme-ex1-out"]]
+  },
+  {
+    "id": "acme-ex1-out",
+    "type": "acme-out",
+    "z": "acme-ex1",
+    "name": "",
+    "server": "acme-ex1-server",
+    "topic": "topic",
+    "topicType": "msg",
+    "timeout": 30,
+    "x": 340,
+    "y": 100,
+    "wires": [["acme-ex1-debug"]]
+  },
+  {
+    "id": "acme-ex1-debug",
+    "type": "debug",
+    "z": "acme-ex1",
+    "name": "result",
+    "active": true,
+    "tosidebar": true,
+    "complete": "acme",
+    "targetType": "msg",
+    "x": 530,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "acme-ex1-catch",
+    "type": "catch",
+    "z": "acme-ex1",
+    "name": "acme errors",
+    "scope": ["acme-ex1-out"],
+    "uncaught": false,
+    "x": 170,
+    "y": 180,
+    "wires": [["acme-ex1-debug-err"]]
+  },
+  {
+    "id": "acme-ex1-debug-err",
+    "type": "debug",
+    "z": "acme-ex1",
+    "name": "error",
+    "active": true,
+    "tosidebar": true,
+    "complete": "error",
+    "targetType": "msg",
+    "x": 530,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "acme-ex1-server",
+    "type": "acme-server",
+    "name": "local",
+    "host": "localhost",
+    "port": 5000,
+    "tls": false,
+    "username": ""
+  }
+]

@@ -1,0 +1,23 @@
+name: Release
+on:
+  release: { types: [published] }
+permissions: { contents: read, id-token: write } # OIDC trusted publishing: no NPM_TOKEN anywhere
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release # add a required reviewer in repository settings to gate the publish
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: "24", cache: npm, registry-url: "https://registry.npmjs.org" }
+      - run: npm install -g npm@latest # trusted publishing needs npm >= 11.5.1
+      - run: npm ci
+      - name: tag must equal package version
+        env: { TAG: "${{ github.event.release.tag_name }}" }
+        run: test "v$(node -p 'require("./package.json").version')" = "$TAG"
+      - run: npm run lint && npm run format:check && npm test && npm run check:release
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev
+      - run: npm publish --provenance --access public

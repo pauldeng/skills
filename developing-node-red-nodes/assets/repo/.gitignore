@@ -1,0 +1,11 @@
+node_modules/
+*.tgz
+test-results/
+playwright-report/
+coverage/
+docs/plans/
+.claude/
+.codex/
+*.log
+.env
+test/e2e/screenshots/
