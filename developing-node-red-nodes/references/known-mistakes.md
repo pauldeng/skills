@@ -41,6 +41,8 @@ Read before a design review, before a code review, and when a symptom looks fami
 | Suite wall time far above test time | Uncancelled shutdown timer | Any leaked timer shows as idle time; clear on every settle path |
 | Consumer span parented on the wrong span; trace severed | Remote carrier trusted without a shape check; only visible with sampling on | Shape-check remote carriers; real-broker test with sampling at 1; prove the test fails when reverted |
 | Frames lost after a recoverable parse error | `break` instead of `continue` in the loop | Continue past recoverable errors; put the bad item in the middle of the test stream |
+| Output failure exposes a partially written decoded payload | Distinct path strings alias one object, defeating independent preflight | Check destination overlap by object identity before committing multiple writes; regress the Catch payload |
+| Prefixed output bypasses preflight and exposes decoded data on failure | Validation keeps `msg.` but the write API strips it | Normalize once before checks, commit via `setObjectProperty`, and test repeated prefixes and unchanged failure messages |
 | Trace header clobbers user headers | Spread order | User-supplied maps merge last only where the contract says so; test precedence |
 
 ## Config node and connection ownership

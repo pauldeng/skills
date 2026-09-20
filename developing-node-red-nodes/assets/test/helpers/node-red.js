@@ -109,7 +109,8 @@ async function startNodeRed({ packageDir, settings = {}, timeoutMs = 30_000, log
     const deploy = async (flows, type = "full") => {
       const after = lines.length;
       await api("POST", "/flows", flows, { "Node-RED-Deployment-Type": type });
-      await waitForLog(/Started flows/, { after });
+      // "full" logs "Started flows"; "flows"/"nodes" deploys log "Started modified flows|nodes".
+      await waitForLog(/Started (flows|modified flows|modified nodes)/, { after });
     };
     const inject = (id) => api("POST", `/inject/${id}`);
     ws = new WebSocket(`ws://127.0.0.1:${port}/comms`);

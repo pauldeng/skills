@@ -10,7 +10,7 @@ Read the sections relevant to runtime JavaScript, async work, shared resources, 
 - Explicitly define absent/null, valid falsy values (`0`, `false`, `""`), accepted types, and override precedence. Do not use truthiness where valid falsy values exist. Preserve behavior outside the intended change.
 - Validate runtime inputs even if the editor validates them: imported flows and message overrides bypass the UI. Check units, finite ranges, integers where required, and related options together. Do not silently convert invalid timeouts to unlimited waits.
 - Evaluate dynamic values when their contract requires: e.g. `promisify(RED.util.evaluateNodeProperty)(value, type, node, msg)` at input time for TypedInput context/JSONata. Ordinary configuration/environment values may be resolved at deploy time by Node-RED; do not invent per-message semantics.
-- Register correlations/waits before triggering output; clone with `RED.util.cloneMessage` for independently mutable outputs. Decide ordering and failure atomicity before introducing concurrency.
+- Register correlations/waits before triggering output; clone with `RED.util.cloneMessage` for independently mutable outputs. Decide ordering and failure atomicity before introducing concurrency. For multiple message-property writes, preflight all destinations before mutation and detect overlap through shared object identities, not only path strings. Canonicalize an optional leading `msg.` once before validation/preflight, and commit the canonical path string with `RED.util.setObjectProperty`; `setMessageProperty` strips another prefix and can invalidate the checks.
 
 ## Async and load
 
