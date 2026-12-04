@@ -25,7 +25,7 @@ Produce a plan that any AI can execute without repeating the design work:
 - **Contract:** goal, non-goals, public interfaces, data and error behavior, and acceptance checks that can be run.
 - **Risks:** the unknowns that can change the design. Before you commit to the design, resolve each risk with a small probe: a spike, a doc lookup, or a real call.
 - **Tracer bullet first:** identify the most critical path. Make it work end to end through the real layers (input, logic, storage or I/O, output) with minimal features. Then widen. Do not build one complete layer at a time.
-- **Data structures and algorithms:** for each core operation, compare the options and their time and space complexity. Estimate the expected data size and growth. Choose the option with the best complexity at that size. If time and memory conflict, use the time and memory limits of the workload to decide. If two options are equal, choose the simpler one. Record the choice and the expected size.
+- **Data structures and algorithms:** for each core operation, compare the options and their time and space complexity. Estimate the expected data size and growth. Choose the option with the best complexity at that size. If time and memory conflict, stop and ask the owner to choose. Show the options, their costs, and your recommendation. If two options are equal, choose the simpler one. Record the choice and the expected size.
 - **Tasks:** small, ordered, and independently verifiable. Each task names the files it owns, its done check, and its dependencies. Mark the tasks that can run in parallel.
 - Keep one canonical plan and decision record. Update it when a decision changes. Do not keep parallel copies.
 
@@ -35,8 +35,9 @@ Produce a plan that any AI can execute without repeating the design work:
 - Keep components modular, each with one clear responsibility.
 - Prefer durable solutions to temporary stopgaps.
 - Follow existing project conventions. Use only language and platform features that the project's minimum supported runtime supports.
-- Do not write your own implementation of a non-trivial solved problem, for example parsing, cryptography, date and time, concurrency, retries, or protocols. Use, in order: existing project code, the standard library, native platform features, installed dependencies, then a well-known mature library. Write new code only when none of these meets the requirements.
-- Add a dependency only if it is mature, maintained, widely used, and has a compatible license. Do not add a dependency for a problem that a few lines of code solve.
+- Prefer existing solutions to your own code. Look in this order: existing project code, the standard library, native platform features, installed dependencies, then a well-known mature library.
+- Use judgement to choose between a library and your own code. A library is usually better for problems that are difficult to get correct, for example parsing, cryptography, date and time, concurrency, retries, or protocols. Your own code can be better if a few lines solve the problem. Record the reason for the choice.
+- Prefer new dependencies that are mature, maintained, and widely used. A new dependency must have a compatible license.
 - Use the data structures and algorithms from the plan. Check them against the real workload: data size, access pattern, and memory. If an assumption is wrong, compare the options again.
 - Validate input at trust boundaries. Handle errors that can cause data loss or corruption. Never log or commit secrets.
 - Make operations idempotent and resource cleanup deterministic (timeouts, cancellation, close, shutdown).
