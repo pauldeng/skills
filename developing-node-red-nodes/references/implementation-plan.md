@@ -1,26 +1,41 @@
 # Implementation Plan and Handoff
 
-The `general` skill owns the plan format, the tracer bullet, and handoffs. This file adds the Node-RED order. A new package or a dependency major uses a plan file (kept out of git) with the milestone order below and the approval cadence the maintainer sets.
+The `general` skill owns the plan format, the tracer bullet, and handoffs. This file adds the Node-RED order. A new package or a dependency major uses a plan file. Keep the plan file out of git. The plan file has the milestone order below and the approval cadence that the maintainer sets.
 
-The tracer bullet for a node is runtime, editor and help, and one focused real-runtime check. For a connection-backed node, front-load client viability and lifecycle probes; then choose resource ownership and implement one node; add a config node when sharing requires it. For a stateless node, omit clients, config nodes, connection tests, Docker, and release automation unless requested. Reuse the repository's harness and scripts before copying templates.
+The tracer bullet for a node is runtime, editor and help, and one focused real-runtime check. For a connection-backed node, do the client viability and lifecycle probes first. Then choose resource ownership. Then implement one node. If more than one node uses the resource, add a config node.
+
+Unless the user requests them, omit clients, config nodes, connection tests, Docker, and release automation for a stateless node. Before you copy templates, reuse the harness and scripts of the repository.
 
 ## Milestone order for a new package (lowered risk in practice)
 
-1. Skeleton and gates: `package.json` (scoped name, license, engines, `node-red` block, `files`, exact pins), `AGENTS.md`, lint and format, `scripts/check-*.mjs`, CI with job timeouts.
-2. Harness before features: the real Node-RED harness plus a strict fake or the real service; every later milestone lands with a runtime test.
-3. Config node and one consumer node end to end: ownership, status, close, credentials, help, example; full and modified-node redeploy tests here, not at the end.
-4. Remaining node types, one per milestone, each with runtime tests, editor contract, help, example, and changelog line in the same diff.
-5. Editor polish with Playwright: persistence, both themes, wide and narrow trays, screenshots inspected.
-6. Integration matrix only for real axes (auth, TLS, topologies); capability gating; opt-in cloud tier.
-7. Packaging rehearsal: `npm pack --dry-run`, tarball into a clean Node-RED, registry version check.
-8. Docs written against the final behaviour: README, `docs/`, troubleshooting per error code, changelog.
+1. Create the package structure and the necessary checks. Add these items:
+   - `package.json` (scoped name, license, engines, `node-red` block, `files`, exact pins).
+   - `AGENTS.md`.
+   - Lint and format.
+   - `scripts/check-*.mjs`.
+   - CI with job timeouts.
+2. Build the harness before features. Use the real Node-RED harness plus a strict fake or the real service. Include a runtime test in every later milestone.
+3. Build a config node and one consumer node end to end. Cover ownership, status, close, credentials, help, and an example. Do the full and modified-node redeploy tests here, not at the end.
+4. Add the other node types, one per milestone. In the same diff, add runtime tests, the editor contract, help, an example, and a changelog line.
+5. Finish the editor with Playwright. Cover persistence, both themes, and wide and narrow trays. Examine the screenshots.
+6. Use an integration matrix only for real axes (auth, TLS, topologies). Add capability gating. Make the cloud tier opt-in.
+7. Test the pack and install steps. Run `npm pack --dry-run`. Install the tarball into a clean Node-RED. Examine the registry version.
+8. Write the docs against the final behavior. Include README, `docs/`, troubleshooting per error code, and changelog.
 
-Front-load the probes that changed designs in real projects: library transport support, `close()` with the server down, enum presence at runtime, immutable server-side settings, fake-versus-real wire format.
+Do these probes first. They changed designs in real projects:
+
+- library transport support
+- `close()` with the server down
+- enum presence at runtime
+- immutable server-side settings
+- fake-versus-real wire format
 
 ## Definition of done
 
-In addition to the `general` skill: runtime, editor, help, and examples agree where affected, and no orphan resources remain after close or redeploy.
+In addition to the `general` skill, make sure that runtime, editor, help, and examples agree where affected. Make sure that no orphan resources remain after close or redeploy.
 
 ## Dependency changes
 
-Read the targeted API/source for relevant changes; pin existing public shapes with characterization tests. Bump and fix only observed or documented incompatibilities. Tests may stay green when a major preserves the used API; do not manufacture expected failures. Choose the package version from actual public compatibility changes and repository policy.
+Read the targeted API/source for relevant changes. Pin the public shapes that the package uses now with characterization tests. Increase the dependency version. Fix only observed or documented incompatibilities.
+
+The tests can pass on both versions if the major version preserves the API that the package uses. Do not add expected failures that are not real. Choose the package version from actual public compatibility changes and repository policy.

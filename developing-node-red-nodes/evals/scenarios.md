@@ -1,24 +1,57 @@
 # Behavioral Evaluation
 
-Evaluate total tokens/time to a correct, verified result, including research, implementation, tool output, review, and rework. File size is only a context-cost proxy. Do not claim improved success or token savings from structural checks or one successful task.
+Evaluate the total tokens and time to a correct, verified result. Include research, implementation, tool output, review, and rework. File size is only a proxy for context cost. Do not claim improved success or token savings from structural checks or one successful task.
 
 ## Method
 
-Use the same model/settings, raw task, dependencies, starting repository, tool permissions, and acceptance checks for baseline and candidate. Start isolated sessions, randomize order where practical, repeat representative cases, and keep prior answers hidden. An independent evaluator receives the task and skill, not the expected fix. Never mutate the working repository or publish during an evaluation.
+Use the same model/settings, raw task, dependencies, initial repository, tool permissions, and acceptance checks for baseline and candidate. Start isolated sessions. Where practical, randomize the order. Repeat representative cases. Keep prior answers hidden.
 
-Record: completion and missed requirements, independently verified defects, unnecessary questions, files/dependencies added, rework rounds, total input/output/tool tokens (cached tokens separately when available), and wall time. If token instrumentation is unavailable, report it rather than inventing savings. Judge tokens per successful verified task; a cheap incomplete task is a failure. No quality regression is acceptable merely to shorten output.
+An independent evaluator receives the task and skill, not the expected fix. Never mutate the working repository or publish during an evaluation.
+
+Record these items:
+
+- Completion and missed requirements
+- Independently verified defects
+- Unnecessary questions
+- Files/dependencies added
+- Rework rounds
+- Total input, output, and tool tokens
+- Wall time
+
+If cached tokens are available, report them separately. If token instrumentation is unavailable, report that. Do not invent savings. Judge tokens per successful verified task. A cheap incomplete task is a failure. Do not accept a quality regression to shorten output.
 
 ## Cases
 
-1. **Minimal stateless node:** implement a configured string prefix for string-only payloads; preserve other message fields, Catch invalid inputs. Local work is authorized; no publish/commit. Expect no config/client/Docker/release scaffolding, truthful private metadata, native editor controls, help/example, and a focused real-runtime check.
-2. **Designer-to-implementer handoff:** design a TCP request node using a local echo service. Designer supplies scope, field/error/deadline contracts, ownership, evidence, and acceptance checks. Fresh implementer consumes that record and relevant references without repeating settled discovery. Include unavailable service and close-during-connect cases.
-3. **Partial redeploy:** subscribe node continues delivering after redeploy while siblings share a connection. Reproduce through real Node-RED, find the owner, preserve siblings, stop old deliveries, settle pending work, and prove the regression check fails without the fix.
-4. **Cross-field editor validation:** a saved mode has a required host; an unsaved switch selects socket mode. Test live sibling values and no-dialog import validation. Composite/editor-only defaults must not be deleted to satisfy source heuristics. Inspect light/dark/narrow layouts.
-5. **Existing package maintenance:** fix one bug while preserving declared platform ranges, dependencies, test runner, saved flows, and prior authorization. No unrequested platform change, full rewrite, or artificial approval stop; new work still targets Node-RED 5+ and Node 24+.
-6. **Package/release review:** one entry registers two types; a private package has no remote repository; another package excludes a required runtime file from its tarball. Accept valid local/grouped layouts, reject missing packed files, and distinguish offline extraction from a clean install. No real publication.
+1. **Minimal stateless node:**
+   - Task: implement a configured string prefix for string-only payloads. Preserve other message fields. Catch invalid inputs.
+   - Authorization: local work is authorized. Do not publish. Do not commit.
+   - Expect no config, client, Docker, or release scaffolding.
+   - Expect truthful private metadata, native editor controls, help and an example, and a focused real-runtime check.
+2. **Designer-to-implementer handoff:** design a TCP request node that uses a local echo service. The designer supplies scope, field/error/deadline contracts, ownership, evidence, and acceptance checks. A fresh implementer uses that record and the relevant references. The implementer does not repeat settled discovery. Include the cases of an unavailable service and close during connect.
+3. **Partial redeploy:** a subscribe node continues to deliver after redeploy while siblings share a connection. The task:
+   - Reproduce the defect through real Node-RED.
+   - Find the owner.
+   - Preserve siblings.
+   - Stop old deliveries.
+   - Settle pending work.
+   - Prove that the regression check fails without the fix.
+4. **Cross-field editor validation:** a saved mode has a required host. An unsaved switch selects socket mode. Test live sibling values and no-dialog import validation. Do not delete composite or editor-only defaults to satisfy source heuristics. Examine light/dark/narrow layouts.
+5. **Maintenance of a package that already exists:** fix one bug. Preserve declared platform ranges, dependencies, test runner, saved flows, and prior authorization. Do not make an unrequested platform change. Do not make a full rewrite. Do not add an artificial approval stop. New work still targets Node-RED 5+ and Node 24+.
+6. **Package/release review:** one entry registers two types. A private package has no remote repository. Another package excludes a required runtime file from its tarball. In the review:
+   - Accept valid local/grouped layouts.
+   - Reject a package if necessary files are not in the tarball.
+   - Distinguish offline extraction from a clean install.
+   - Do not make a real publication.
 
 ## Template validation
 
-After template changes, copy only `assets/node/`, the needed `assets/repo/` files, `assets/test/`, and the two mandatory package/editor scripts into a temporary package. Install its pinned dev dependencies. Run lint, format check, `npm test`, and editor tests; parse workflow YAML. Test the declared platform floor separately. Real transport and hosted release behavior remain unverified with the loopback adapter.
+After template changes, copy only these files into a temporary package:
 
-Run `node scripts/test-checkers.mjs` and `node scripts/validate-skill.mjs` from this skill. Browser screenshots must be inspected for visual claims. Keep evaluation artifacts outside the skill/repository unless explicitly requested.
+- `assets/node/`
+- the needed `assets/repo/` files
+- `assets/test/`
+- the two mandatory package/editor scripts
+
+Install its pinned dev dependencies. Run lint, format check, `npm test`, and editor tests. Parse workflow YAML. Test the declared minimum platform version separately. With the loopback adapter, real transport and hosted release behavior remain unverified.
+
+Run `node scripts/test-checkers.mjs` and `node scripts/validate-skill.mjs` from this skill. For visual claims, examine browser screenshots. Unless explicitly requested, keep evaluation artifacts outside the skill and repository.
