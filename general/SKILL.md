@@ -19,19 +19,25 @@ Deliver production-quality software with the least risk, rework, and token use. 
 - Do not silently deviate from a decision. Do not silently follow an instruction that you know is wrong.
 
 ## Design and plan
+Before you design, search online for similar mature projects. Choose projects that are maintained and widely used. Study their design, data structures, failure handling, and known problems (issues, changelogs, post-mortems). Read their source for the operations that you will build. Use what works and avoid their known mistakes. Record the projects and the lessons in the plan. Do this for each new component or feature. A small fix in an existing design does not need it.
+
 Produce a plan that any AI can execute without repeating the design work:
 - **Contract:** goal, non-goals, public interfaces, data and error behavior, and acceptance checks that can be run.
 - **Risks:** the unknowns that can change the design. Before you commit to the design, resolve each risk with a small probe: a spike, a doc lookup, or a real call.
 - **Tracer bullet first:** identify the most critical path. Make it work end to end through the real layers (input, logic, storage or I/O, output) with minimal features. Then widen. Do not build one complete layer at a time.
+- **Data structures and algorithms:** for each core operation, compare the options and their time and space complexity. Estimate the expected data size and growth. Choose the option with the best complexity at that size. If time and memory conflict, use the time and memory limits of the workload to decide. If two options are equal, choose the simpler one. Record the choice and the expected size.
 - **Tasks:** small, ordered, and independently verifiable. Each task names the files it owns, its done check, and its dependencies. Mark the tasks that can run in parallel.
 - Keep one canonical plan and decision record. Update it when a decision changes. Do not keep parallel copies.
 
 ## Engineering
 - Use the simplest implementation that fully meets the requirements. Apply KISS, YAGNI, and DRY. Do not abstract early.
+- Keep the implementation lean. Less code is better. Do not add code for features, options, or cases that the requirements do not need.
 - Keep components modular, each with one clear responsibility.
 - Prefer durable solutions to temporary stopgaps.
 - Follow existing project conventions. Use only language and platform features that the project's minimum supported runtime supports.
-- Prefer, in order: existing project code, the standard library, native platform features, installed dependencies, then new code. Add a dependency only when it is mature, maintained, and clearly cheaper than the code it replaces.
+- Do not write your own implementation of a non-trivial solved problem, for example parsing, cryptography, date and time, concurrency, retries, or protocols. Use, in order: existing project code, the standard library, native platform features, installed dependencies, then a well-known mature library. Write new code only when none of these meets the requirements.
+- Add a dependency only if it is mature, maintained, widely used, and has a compatible license. Do not add a dependency for a problem that a few lines of code solve.
+- Use the data structures and algorithms from the plan. Check them against the real workload: data size, access pattern, and memory. If an assumption is wrong, compare the options again.
 - Validate input at trust boundaries. Handle errors that can cause data loss or corruption. Never log or commit secrets.
 - Make operations idempotent and resource cleanup deterministic (timeouts, cancellation, close, shutdown).
 - Add logs, metrics, and error messages that let an operator diagnose a failure without a debugger.
@@ -77,7 +83,7 @@ Before each commit of a non-trivial change, get a review from a model of a diffe
 ## Workflow
 1. Understand the requirements, constraints, non-goals, and acceptance criteria. Challenge them if necessary (see above).
 2. Inspect only the relevant code, tests, configuration, and dependencies.
-3. Research externally only when the repository is not sufficient. Prefer official docs, specifications, dependency source, and mature projects.
+3. Before you design, study similar mature projects (see Design and plan). For other research, search externally only when the repository is not sufficient. Prefer official docs, specifications, and dependency source.
 4. Write or update the plan (see Design and plan).
 5. Make the tracer bullet work end to end. Then complete the tasks in order. Keep each change small and coherent.
 6. Run the targeted checks first. Run the broader checks before commit.
