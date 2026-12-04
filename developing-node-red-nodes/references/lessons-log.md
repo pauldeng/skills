@@ -120,6 +120,37 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Status: promoted to runtime-and-lifecycle and known-mistakes; existing generic syntax checkers cannot prove semantic equivalence between validation and commit.
 - Transfer check: a fresh agent using only runtime guidance passed 7 standalone normalization/disjointness/alias cases against installed Node-RED utilities; wording now explicitly says path string, not a segment array.
 
+### 2026-09-20 Public packages: local release gates miss remote readiness
+- Symptom: a locally qualified tarball is ready to install, but its public help/reporting links and provenance publication cannot work yet.
+- Root cause: metadata contains plausible GitHub URLs while the remote repository is still private and empty; no hosted CI has run.
+- Rule: final release review must check actual repository visibility, published source and CI evidence, and distinguish local qualification from external release readiness.
+- Evidence: authenticated GitHub repository/branch/run queries exposed the gap; the release guide records maintainer actions and executable workflow guards reject private repositories, branches and mismatched tags.
+- Status: logged (existing docs-and-release guidance already owns this rule).
+
+## 2026-09-26 — Connection-backed request hosts: absolute deadlines after awaits
+
+- Symptom: a slow state read starts a flow after its allowed work window; an early reply grants a commit more time than shutdown can drain.
+- Root cause: relative timeouts are recomputed without checking the original deadline or capping the commit reserve.
+- Rule: recheck the absolute deadline and closing state after each pre-commit await, and bound commits by both remaining request time and the drain reserve.
+- Evidence: controlled-clock and deferred-read unit regressions failed before the fix and passed afterward; exception cleanup also rejects late reply settlement.
+- Status: logged.
+
+## 2026-09-26 — Connection-backed nodes: errors must survive Catch
+
+- Symptom: remote error detail exists on an outbound request but disappears before a Function downstream of Catch can inspect it.
+- Root cause: arbitrary custom properties on Error are not copied into Node-RED 5's Catch message; code, stack and cause are preserved.
+- Rule: put bounded structured remote diagnostics in Error.cause and prove they reach a real Catch node, while retaining the package's stable top-level error code.
+- Evidence: a real-runtime conflict-diagnostic regression failed without cause and passed with it; the shipped flow also needs its complete-reply node in Catch scope for proposal validation failures.
+- Status: logged.
+
+## 2026-09-26 — Public packages: moving files does not establish a publication boundary
+
+- Symptom: material relocated beneath a local documentation directory still appears in npm's package manifest; relocated tests cannot resolve their fixtures.
+- Root cause: the package allowlists the parent docs directory, and relative imports retain their old depth.
+- Rule: test the actual npm pack selection with a nested local-only sentinel, exclude local material from Git and npm independently, and execute moved tests from their new paths.
+- Evidence: both boundary regressions failed before exclusions; the fresh manifest excludes local files and the relocated unit, runtime and integration tests pass.
+- Status: logged.
+
 ## Promotion checklist
 
 - The lesson is generalisable beyond one library or repository.
@@ -127,3 +158,73 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - A checker can detect it mechanically (extend `scripts/check-*.mjs`) or a template can prevent it (update `assets/`).
 - The owning reference gained at most one or two lines; nothing was duplicated across references.
 - `node scripts/validate-skill.mjs` passes.
+
+## 2026-09-26 — Connection-backed nodes: deferred routing leaves an unregister gap
+
+- Symptom: a request during redeploy receives a permanent not-found response instead of a retryable response.
+- Root cause: unregister removes the live handler immediately, but removal tracking updates on a later coalesced activation.
+- Rule: test requests between unregister and activation, and keep previously installed routes retryable throughout that interval.
+- Evidence: an HTTP regression using the real registration table failed with 404 before the fix and passed with 503 afterward; a strengthened shutdown test also fails when its commit wait is removed.
+- Status: logged.
+
+## 2026-09-26 — Public packages: restored handoff bypasses earlier exclusions
+
+- Symptom: a local design handoff restored under the published docs directory appears in the npm manifest.
+- Root cause: exclusions for the former location do not follow a moved file; an untracked file can still ship.
+- Rule: recheck Git and npm selection after moving local material, including when restoring historical plans; preserve the document without publishing it.
+- Evidence: npm pack --dry-run selected the restored handoff before a nested exclusion; afterward its path alone disappeared and all 88 public paths remained. This repeats the earlier publication-boundary lesson; existing docs-and-release guidance applies.
+- Status: logged.
+
+## 2026-09-26 — State-management nodes: presence checks must govern destructive flags
+
+- Symptom: a reply proposes deletion from an inherited flag even though no own delete field exists.
+- Root cause: validation checks Object.hasOwn but the later decision reads the inherited value unconditionally.
+- Rule: derive destructive-operation values from the same own-property presence check used for validation; test inherited true separately from explicit false and absent values.
+- Evidence: the proposal regression failed with an unexpected delete before the fix and passed afterward; save/delete deadline tests also now prove the flow ran before expiry rather than passing on an already-expired invocation.
+- Owner reference: runtime-and-lifecycle.md input/presence contracts.
+- Status: logged.
+
+## 2026-09-27 — Traced request handlers: span parentage does not establish active context
+
+- Symptom: explicitly parented spans form the expected tree, but asynchronous reads and commits still execute in an unrelated ambient request context.
+- Root cause: the server context wraps only flow emission; explicit child-span parents conceal the gap in ancestry-only tests.
+- Rule: scope the entire asynchronous handler to its extracted server context and test active context after awaits as well as exported parent IDs. Keep periodic readiness results bound to the registration generation that requested them.
+- Evidence: the active-context regression failed with ambient span IDs before the handler wrapper fix; metadata lifecycle tests also reject delayed results after remove/re-add, health failure, or close.
+- Owner reference: runtime-and-lifecycle.md async ownership and late-completion rules.
+- Status: logged.
+
+## 2026-09-27 — Connection-backed tests: teardown waits hide fixture cost
+
+- Symptom: redeploy-cancellation tests wait for a caller timeout after cancellation is already proved; propagation tests repeatedly wait for an unreachable exporter at shutdown.
+- Root cause: test-owned HTTP callers outlive removed response nodes, and unrelated tests all reuse the exporter-outage setup.
+- Rule: cancel test-owned callers only after observing downstream cancellation, and provide a live local exporter receiver outside the dedicated outage case.
+- Evidence: an abort-signal regression failed before helper support and passed after; focused real-runtime cancellation and propagation tests retained their assertions with shorter teardown.
+- Owner reference: testing.md resource ownership and event-driven waits.
+- Status: logged.
+
+## 2026-09-27 — Container test hosts: a free-port probe races other processes
+
+- Symptom: a real integration test times out during startup because another process claims its editor port after the probe.
+- Root cause: a per-process allocated-port set cannot reserve a socket across processes or the container startup interval.
+- Rule: where supported, let the application bind port zero and discover its actual bound port; retain explicit allocation only for endpoints that peers need before startup.
+- Evidence: a port-discovery readiness assertion failed before the helper change and passed after; the previously failing broker test then passed with the OS-assigned editor port.
+- Owner reference: testing.md fixture isolation.
+- Status: logged.
+
+## 2026-09-27 — HTTP-backed nodes: cancelling admission must cancel body collection
+
+- Symptom: shutdown settles a request but a partial upload retains chunks and an open socket during the listener's redeploy grace.
+- Root cause: the request deadline and admission slot are released while the body reader still owns uncancelled listeners.
+- Rule: propagate cancellation into body collection, release buffered chunks, and close unfinished uploads after flushing the response. Prove request admission through a protocol event before triggering shutdown.
+- Evidence: a raw HTTP partial-upload regression observed `100 Continue`, then failed waiting for socket closure before the fix and received a retryable response plus closure afterward; the grace timeout exceeded the assertion deadline.
+- Owner reference: runtime-and-lifecycle.md resource ownership and cancellation.
+- Status: logged.
+
+## 2026-09-28 — Container-backed tests: process diagnostics cross credential boundaries
+
+- Symptom: a failed container command repeats environment-variable values in test logs; local fixtures also publish unauthenticated services on every interface.
+- Root cause: credentials are passed as argv and copied from the child-process error; outbound loopback URLs are mistaken for server bind restrictions.
+- Rule: pass secret values through the child environment, omit argv-bearing error causes, and explicitly restrict each local listener and published port. Treat subprocess stderr as potentially sensitive diagnostic output.
+- Evidence: a synthetic password appeared in the failing-command regression before the fix; an actual sidecar socket was wildcard-bound before explicit bind flags and loopback-bound afterward. Both regressions passed after the fixes.
+- Owner reference: testing.md integration fixture isolation and cloud-credential rules.
+- Status: logged.
