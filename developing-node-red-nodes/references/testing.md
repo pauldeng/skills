@@ -118,6 +118,7 @@ Playwright (`assets/test/e2e`):
 
 The test `assets/test/package-contract.test.js` checks these items:
 
+- In a workspace, do not set `nodesDir`: the root `node_modules` symlinks load every package. Run clean-install, install-order, and missing-dependency tests with a Node-RED installed outside the repository.
 - The tarball manifest matches an allowlist. npm 12 returns an object from `pack --json`. Older npm returns an array.
 - The tarball contains every declared node file.
 - The packed tarball extracts.

@@ -45,6 +45,9 @@ These are reported failure patterns from prior projects. They are not independen
 | Frames lost after a recoverable parse error | `break` instead of `continue` in the loop | Continue past recoverable errors. Put the bad item in the middle of the test stream |
 | Output failure exposes a partially written decoded payload | Distinct path strings alias one object, which defeats independent preflight | Before you commit multiple writes, check destination overlap by object identity. Add a regression test for the Catch payload |
 | Prefixed output bypasses preflight and exposes decoded data on failure | Validation keeps `msg.` but the write API strips it | Normalize once before checks. Commit with `setObjectProperty`. Test repeated prefixes and unchanged failure messages |
+| Catch gets `msg.error.code` `undefined` for a cloud SDK error | The SDK sets `name` and `$metadata`, not `code` | Wrap in a coded error with `cause`. Test through a real Catch node |
+| Clean-install test cannot fail inside a workspace repository | Node-RED loads the workspace symlinks in root `node_modules` | No `nodesDir` in a workspace. Use a Node-RED installed outside the repository |
+| Config type cannot load next to a popular package | Generic type name already registered (global namespace) | Search popular packages and the Flow Library first. Use a package-specific prefix |
 | Trace header overwrites user headers | Spread order | User-supplied maps merge last only where the contract says so. Test precedence |
 
 ## Config node and connection ownership

@@ -21,32 +21,16 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 ## Entries
 
 ### 2026-09-12 all Initial distillation from five packages
-- Root cause: five packages were built and hardened with the same lessons rediscovered each time (async style, event waits, config-node ownership, editor drift, late requirements, publish mechanics).
-- Rule: the references, checkers, and templates of this skill; every row in known-mistakes.md carries its origin.
-- Evidence: transcripts and commit histories of the five packages (2026-05 to 2026-09); mature community packages (core MQTT, modbus, home-assistant-websocket, dashboard, opcua, postgresql, influxdb); Node-RED 5.0.7 source.
-- Owner reference: all
-- Status: promoted
+- Status: promoted to ai-working-agreement.md, runtime-and-lifecycle.md, testing.md, known-mistakes.md (all references).
 
 ### 2026-09-12 other Test flow node id equal to a type name breaks Catch routing
-- Root cause: Node-RED treats a node property value equal to another node's id as a config-node reference; `id: "catch"` on a catch node produced `Circular config node dependency detected: catch` and the Catch node silently never fired.
-- Rule: test and example flow ids never equal a node type or property value (`catch1`, `dbg1`).
-- Evidence: harness probe against Node-RED 5.0.7 (`assets/test/runtime/acme-out.test.js`).
-- Owner reference: testing.md, known-mistakes.md
-- Status: promoted
+- Status: promoted to testing.md (Real Node-RED harness), known-mistakes.md.
 
 ### 2026-09-12 other Independent template and workflow review correction
-- Root cause: source-text gates and passing smoke tests were treated as broader evidence; publication/connection workflows were prescribed for local/stateless tasks.
-- Rule: scope workflows by task, pass compact contracts/evidence between designer and implementer, label source checks advisory, and verify templates through failure injection and real-runtime/browser execution.
-- Evidence: this revision's lifecycle unit tests, real-runtime Catch/validation tests, checker fixtures, and isolated prefix-node forward evaluation. Earlier claims of comprehensive rule coverage are superseded by the stated validation limits.
-- Owner reference: SKILL.md, runtime-and-lifecycle.md, testing.md, evals/scenarios.md
-- Status: promoted
+- Status: promoted to SKILL.md, runtime-and-lifecycle.md, testing.md, evals/scenarios.md.
 
 ### 2026-09-13 connection-backed Harness deploy helper hangs on a modified-node redeploy
-- Root cause: `assets/test/helpers/node-red.js` waited for `Started flows`, but Node-RED logs `Started modified nodes` / `Started modified flows` for `nodes`/`flows` deployment types (`@node-red/runtime/lib/flows/index.js`, locale keys `started-modified-*`); two independent agents hit the 30 s timeout in one session and each wrote a local workaround.
-- Rule: the deploy helper waits for `Started (flows|modified flows|modified nodes)`; a modified deploy that changes nothing logs neither, so a test must change something or deploy `full`.
-- Evidence: node-red-contrib-centrifuge `test/runtime/centrifuge-in.test.js` and `centrifuge-out.test.js` modified-node cases pass with `nr.deploy(flows, "nodes")` after the template fix.
-- Owner reference: testing.md (Real Node-RED harness), assets/test/helpers/node-red.js
-- Status: promoted
+- Status: promoted to testing.md (Real Node-RED harness), assets/test/helpers/node-red.js.
 
 ### 2026-09-13 shared connection: partial-deploy test restarted its own configuration
 - Symptom: a supposedly unchanged subscription reconnected during a modified-node deployment; observing an unrelated client hid it.
@@ -98,12 +82,7 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Status: logged
 
 ### 2026-09-20 Transform nodes: aliased outputs disclose data on failure
-- Symptom: a second output write fails after the first attaches decoded data, exposing it on the Catch route.
-- Root cause: string-based path disjointness and independent preflight miss two properties referencing the same container.
-- Rule: preflight multiple writes together, checking object-identity overlap along destination paths before mutating any output.
-- Evidence: real-handler and Function-node/Catch regressions leave decoded claims on output failure before the fix and keep both destinations unchanged afterwards.
-- Transfer check: a fresh agent using only runtime guidance built an independent native-Node fixture; naive preflight passed 3/8 cases, corrected preflight 8/8 (aliases, ancestor overlap, cycles, descriptor/array controls). Bounded check, not a benchmark or repository qualification.
-- Status: promoted (runtime-and-lifecycle.md, known-mistakes.md; confidentiality impact)
+- Status: promoted to runtime-and-lifecycle.md, known-mistakes.md (confidentiality impact).
 
 ### 2026-09-20 Remote verification nodes: key-import faults labelled as transport failures
 - Symptom: a reachable service returning unusable key material produces a fetch-failure diagnostic, obscuring the configuration fault.
@@ -113,19 +92,10 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Status: logged
 
 ### 2026-09-20 Transform nodes: output-path normalization differs at commit
-- Symptom: a failed second output left decoded data on the Catch message despite preflight.
-- Root cause: validation retained a leading `msg.` while the message-property setter removed it.
-- Rule: canonicalize exactly once before overlap/writability checks, and use an object-property writer with no subsequent normalization.
-- Evidence: mixed prefixed/unprefixed crypto output regressions failed before the fix; real-runtime Catch checks and repeated-prefix success controls pass. The shared test harness also needed per-run admin authentication because loopback is not an OS-user boundary.
-- Status: promoted to runtime-and-lifecycle and known-mistakes; existing generic syntax checkers cannot prove semantic equivalence between validation and commit.
-- Transfer check: a fresh agent using only runtime guidance passed 7 standalone normalization/disjointness/alias cases against installed Node-RED utilities; wording now explicitly says path string, not a segment array.
+- Status: promoted to runtime-and-lifecycle.md, known-mistakes.md.
 
 ### 2026-09-20 Public packages: local release gates miss remote readiness
-- Symptom: a locally qualified tarball is ready to install, but its public help/reporting links and provenance publication cannot work yet.
-- Root cause: metadata contains plausible GitHub URLs while the remote repository is still private and empty; no hosted CI has run.
-- Rule: final release review must check actual repository visibility, published source and CI evidence, and distinguish local qualification from external release readiness.
-- Evidence: authenticated GitHub repository/branch/run queries exposed the gap; the release guide records maintainer actions and executable workflow guards reject private repositories, branches and mismatched tags.
-- Status: logged (existing docs-and-release guidance already owns this rule).
+- Status: promoted to docs-and-release.md (Package checks, release review).
 
 ## 2026-09-26 — Connection-backed request hosts: absolute deadlines after awaits
 
@@ -144,12 +114,7 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Status: logged.
 
 ## 2026-09-26 — Public packages: moving files does not establish a publication boundary
-
-- Symptom: material relocated beneath a local documentation directory still appears in npm's package manifest; relocated tests cannot resolve their fixtures.
-- Root cause: the package allowlists the parent docs directory, and relative imports retain their old depth.
-- Rule: test the actual npm pack selection with a nested local-only sentinel, exclude local material from Git and npm independently, and execute moved tests from their new paths.
-- Evidence: both boundary regressions failed before exclusions; the fresh manifest excludes local files and the relocated unit, runtime and integration tests pass.
-- Status: logged.
+- Status: promoted to docs-and-release.md (Package checks: files allowlist, pack manifest).
 
 ## Promotion checklist
 
@@ -168,12 +133,7 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Status: logged.
 
 ## 2026-09-26 — Public packages: restored handoff bypasses earlier exclusions
-
-- Symptom: a local design handoff restored under the published docs directory appears in the npm manifest.
-- Root cause: exclusions for the former location do not follow a moved file; an untracked file can still ship.
-- Rule: recheck Git and npm selection after moving local material, including when restoring historical plans; preserve the document without publishing it.
-- Evidence: npm pack --dry-run selected the restored handoff before a nested exclusion; afterward its path alone disappeared and all 88 public paths remained. This repeats the earlier publication-boundary lesson; existing docs-and-release guidance applies.
-- Status: logged.
+- Status: promoted to docs-and-release.md (Package checks: files allowlist, pack manifest).
 
 ## 2026-09-26 — State-management nodes: presence checks must govern destructive flags
 
@@ -203,13 +163,7 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Status: logged.
 
 ## 2026-09-27 — Container test hosts: a free-port probe races other processes
-
-- Symptom: a real integration test times out during startup because another process claims its editor port after the probe.
-- Root cause: a per-process allocated-port set cannot reserve a socket across processes or the container startup interval.
-- Rule: where supported, let the application bind port zero and discover its actual bound port; retain explicit allocation only for endpoints that peers need before startup.
-- Evidence: a port-discovery readiness assertion failed before the helper change and passed after; the previously failing broker test then passed with the OS-assigned editor port.
-- Owner reference: testing.md fixture isolation.
-- Status: logged.
+- Status: promoted to testing.md (Real Node-RED harness, uiPort 0), known-mistakes.md.
 
 ## 2026-09-27 — HTTP-backed nodes: cancelling admission must cancel body collection
 
@@ -228,3 +182,25 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 - Evidence: a synthetic password appeared in the failing-command regression before the fix; an actual sidecar socket was wildcard-bound before explicit bind flags and loopback-bound afterward. Both regressions passed after the fixes.
 - Owner reference: testing.md integration fixture isolation and cloud-credential rules.
 - Status: logged.
+
+## 2026-12-04 — Multi-package monorepos: Node-RED loads the workspace packages in every repo run
+- Status: promoted to testing.md (Package and repository gates), known-mistakes.md.
+
+## 2026-12-04 — Cloud SDK service nodes: SDK errors have no code for Catch
+- Status: promoted to runtime-and-lifecycle.md (Input and values), known-mistakes.md.
+
+## 2026-12-04 — New packages: a generic node type name is already registered
+- Status: promoted to requirements-and-design.md (Decide before the first commit), known-mistakes.md.
+
+## 2026-12-04 — Process: the orchestrator wrote the code and did not delegate
+- Status: promoted to ai-working-agreement.md (Orchestration).
+
+## 2026-12-04 — Process: parallel sub-agents shared the lockfile
+- Status: promoted to ai-working-agreement.md (Orchestration).
+
+## 2026-12-04 — Process: work started before the tracer bullet passed
+- Status: promoted to ai-working-agreement.md (Orchestration).
+
+## 2026-12-04 — Process: a public API changed without the owner
+- Status: promoted to ai-working-agreement.md (Orchestration).
+

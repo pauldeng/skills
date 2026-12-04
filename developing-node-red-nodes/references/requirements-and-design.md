@@ -23,7 +23,7 @@ For maintenance, use the dependency and test-runner conventions of the project. 
 
 Each item below caused rework in at least one real project because the decision came late. Answer the items that the task needs. State the default for the rest. Decide these items:
 
-- Scoped npm name and who owns it, license (SPDX), repository and bugs URLs, default branch name, and node type prefix.
+- Scoped npm name and who owns it, license (SPDX), repository and bugs URLs, default branch name, and node type prefix. Type names share one global namespace. Before the contract uses a type name, search the installed source of popular packages in the same domain and the Flow Library for that name.
 - Compatibility policy in writing. A fresh scoped package has no legacy property fallbacks and no old type names. You can break compatibility with a changelog entry. This question occurred three times in one project.
 - Client library viability. Read its installed source. Check these items:
   - transport coverage (an SDK could not do Unix sockets)
