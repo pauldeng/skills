@@ -1,15 +1,8 @@
 # Implementation Plan and Handoff
 
-Use for multi-step changes or a designer-to-implementer handoff. A small fix or simple node uses a short task list. A new package or a dependency major uses a plan file (kept out of git) with the milestone order below and the approval cadence the maintainer sets.
+The `general` skill owns the plan format, the tracer bullet, and handoffs. This file adds the Node-RED order. A new package or a dependency major uses a plan file (kept out of git) with the milestone order below and the approval cadence the maintainer sets.
 
-## Minimal plan
-
-1. Link the accepted contract and existing evidence; list only unresolved consequential questions.
-2. Implement one complete vertical slice: runtime, editor/help, and a focused behavioral check.
-3. Add only remaining requested capabilities and the tests their risks require.
-4. Verify affected surfaces, inspect the final diff, and report evidence and limits.
-
-For a connection-backed node, front-load client viability and lifecycle probes; then choose resource ownership and implement one node; add a config node when sharing requires it. For a stateless node, omit clients, config nodes, connection tests, Docker, and release automation unless requested. Reuse the repository's harness and scripts before copying templates.
+The tracer bullet for a node is runtime, editor and help, and one focused real-runtime check. For a connection-backed node, front-load client viability and lifecycle probes; then choose resource ownership and implement one node; add a config node when sharing requires it. For a stateless node, omit clients, config nodes, connection tests, Docker, and release automation unless requested. Reuse the repository's harness and scripts before copying templates.
 
 ## Milestone order for a new package (lowered risk in practice)
 
@@ -26,16 +19,8 @@ Front-load the probes that changed designs in real projects: library transport s
 
 ## Definition of done
 
-- Requested behavior works; runtime/editor/help/examples agree where affected.
-- Regression checks distinguish the fixed behavior; characterization checks preserve intentional behavior.
-- Required checks ran on the final tree, or limitations are explicit.
-- No orphan resources, accidental artifacts, unsupported claims, or unrelated changes.
-- The result is reviewable. A commit, push, hosted CI run, or publication is required only if part of the authorized task.
+In addition to the `general` skill: runtime, editor, help, and examples agree where affected, and no orphan resources remain after close or redeploy.
 
 ## Dependency changes
 
 Read the targeted API/source for relevant changes; pin existing public shapes with characterization tests. Bump and fix only observed or documented incompatibilities. Tests may stay green when a major preserves the used API; do not manufacture expected failures. Choose the package version from actual public compatibility changes and repository policy.
-
-## Preserve work across handoffs
-
-Record current state, chosen contracts, evidence locations, completed checks, and open risks once. The implementer uses that record rather than repeating discovery. If agents work in parallel, define shared interfaces and disjoint ownership first, serialize shared infrastructure, then reconcile the complete change.

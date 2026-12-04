@@ -5,16 +5,18 @@ description: Designs, implements, tests, reviews, and maintains Node-RED custom 
 
 # Developing Node-RED Nodes
 
-Treat runtime, editor, help, examples, and packaging as one public contract. Optimize total work to a correct, verified result: reuse proven APIs and tests, decide consequential contracts once, and avoid speculative architecture or repeated research. A short answer or a green static checker alone does not establish correctness.
+Load the `general` skill first. It owns the workflow, planning, tracer bullet, testing policy, cross-model review, orchestration and model roles, documentation style, and reporting. This skill adds only Node-RED rules. For a Node-RED technical decision, the rule here wins over `general`. Scope, authorization, and owner instructions always follow `general`.
+
+Treat runtime, editor, help, examples, and packaging as one public contract. A green static checker alone does not establish correctness.
 
 ## Start with the task
 
-Read the request, applicable repository instructions, package metadata, and the smallest owning source/tests. Target Node-RED 5 or newer on Node.js 24 or newer. Do not add or keep compatibility for Node-RED 4 or Node.js 22 (Node-RED 5 itself needs 22.9; the package floor is 24). Preserve an existing package's other conventions.
+Read the package metadata and the smallest owning source and tests. Target Node-RED 5 or newer on Node.js 24 or newer. Do not add or keep compatibility for Node-RED 4 or Node.js 22 (Node-RED 5 itself needs 22.9; the package floor is 24). Preserve an existing package's other conventions.
 
-- **Design:** read [requirements-and-design.md](references/requirements-and-design.md). Produce the smallest implementation-ready contract, resolve consequential unknowns with focused probes, and hand it off once. Do not scaffold an implementation for a design-only request.
-- **Implement an accepted design:** reuse its decisions and evidence; read only references for affected surfaces below. Reopen a decision only when requirements or evidence change. A stateless node needs no connection/config-node architecture.
-- **Fix or review:** trace the real path and sibling callers, reproduce the suspected defect, then use the matching section of [known-mistakes.md](references/known-mistakes.md). Preserve behavior outside the bug. Add a causal regression check when implementing a fix; keep reviews within their authorized read-only scope.
-- **Multi-step work or handoff:** use [implementation-plan.md](references/implementation-plan.md) only when a compact task list or decision handoff helps. Continue authorized work; local completion does not require a commit, hosted CI, or a release.
+- **Design:** read [requirements-and-design.md](references/requirements-and-design.md) for the Node-RED decisions. A stateless node needs no connection or config-node architecture.
+- **Implement:** read only the references for the affected surfaces below.
+- **Fix or review:** reproduce the defect through the real path. If the code is shared (config node, message helper), trace every sibling caller. Then use the matching section of [known-mistakes.md](references/known-mistakes.md).
+- **New package or dependency major:** use the milestone order in [implementation-plan.md](references/implementation-plan.md). Do not apply it to other changes in an existing package. Local completion does not require a commit, hosted CI, or a release.
 
 ## References by affected surface
 
@@ -24,10 +26,10 @@ Read the request, applicable repository instructions, package metadata, and the 
 | Editor, validators, credentials UI, help, examples, themes | [editor-ui.md](references/editor-ui.md) |
 | Runtime harness, browser tests, integration, CI, packaging checks | [testing.md](references/testing.md) |
 | Repository documentation, package metadata, CI/release setup, publishing | [docs-and-release.md](references/docs-and-release.md) |
-| Cross-review, authorization, evidence reporting, multiple agents | [ai-working-agreement.md](references/ai-working-agreement.md) |
+| Working-tree hygiene, evidence classes, sandbox failures, evaluation | [ai-working-agreement.md](references/ai-working-agreement.md) |
 | Skill maintenance after a verified reusable lesson | [lessons-log.md](references/lessons-log.md) |
 
-Read the relevant section, not every reference. Keep one canonical decision/evidence record; the implementation AI should receive decisions, public contracts, ownership, acceptance checks, and unresolved risks, not the designer's entire transcript.
+Read the relevant section, not every reference.
 
 ## Core contracts
 
@@ -35,11 +37,10 @@ Read the relevant section, not every reference. Keep one canonical decision/evid
 2. Preserve message properties; use `(msg, send, done)` on supported modern runtimes. Guard validation and awaited work together; complete each input exactly once with `done()` or `done(error)`. Catch receives the code at `msg.error.code`.
 3. Decide absence, valid falsy values, override precedence, and invalid-input behavior explicitly. Editor validation is not runtime validation: imported flows and messages bypass it.
 4. Give every resource and pending operation one owner. Bound startup/requests/close; cancel on shutdown, guard late completion, remove listeners, and test partial redeploy when resources are involved.
-5. Prefer native APIs and existing dependencies; a config node only for truly shared state. `async`/`await` only: no `.then` chains and no `new Promise` in runtime or test code (wrap callback APIs with `promisify`, events with `once`/`for await`); waits are event-driven, timers only for deadlines, backoff, debounce. `scripts/check-async-style.mjs` enforces it; a justified exception carries an inline `// allow-promise:` or `// allow-timer:` reason. Syntax does not prove rejection handling: still await inside the error boundary.
-9. Documented Node-RED APIs only: `RED.nodes.*`, `RED.util.*`, `RED.httpAdmin` with `RED.auth.needsPermission`, `RED.settings`, `RED.log`, `RED.validators`, `RED.editor.createEditor`, `RED.library`, `RED.notify`. Editor internals such as the output-map JSON are not a contract; use one static output plus a routing field instead of dynamic per-rule outputs.
-6. Use Node-RED credentials for secrets. Protect admin routes, validate external input, bound/redact diagnostics, and preserve accessibility.
-7. Pair consequential behavior changes with the smallest test that distinguishes correct from broken behavior; prove a regression test fails with the fix absent where practical. Run broader checks only when required or justified by the changed surface.
-8. Verify uncertain/version-sensitive APIs against official docs and the targeted installed source. Record version and evidence once; recheck when the version or relevant contract changes.
+5. A config node only for truly shared state. `async`/`await` only: no `.then` chains and no `new Promise` in runtime or test code (wrap callback APIs with `promisify`, events with `once`/`for await`); waits are event-driven, timers only for deadlines, backoff, debounce. `scripts/check-async-style.mjs` enforces it; a justified exception carries an inline `// allow-promise:` or `// allow-timer:` reason. Syntax does not prove rejection handling: still await inside the error boundary.
+6. Documented Node-RED APIs only: `RED.nodes.*`, `RED.util.*`, `RED.httpAdmin` with `RED.auth.needsPermission`, `RED.settings`, `RED.log`, `RED.validators`, `RED.editor.createEditor`, `RED.library`, `RED.notify`. Editor internals such as the output-map JSON are not a contract; use one static output plus a routing field instead of dynamic per-rule outputs.
+7. Use Node-RED credentials for secrets. Protect admin routes with `RED.auth.needsPermission`, bound and redact diagnostics, and preserve editor accessibility.
+8. Verify version-sensitive Node-RED APIs against the installed `node-red` source, not only the docs.
 
 ## Reusable assets and checks
 
@@ -54,7 +55,7 @@ The real Node-RED harness observes deployed flows through admin APIs and comms. 
 
 ## Evidence and improvement
 
-Report **Passed**, **Failed**, **Not run**, or **Substituted**, with commands and practical limits. Do not claim visual quality from DOM assertions, compatibility from one version, release success from a dry run, or token savings from file size.
+Do not claim visual quality from DOM assertions, compatibility from one version, release success from a dry run, or token savings from file size.
 
 For a substantial skill change, use [evals/scenarios.md](evals/scenarios.md): independently complete realistic tasks, record defects/rework and total tokens/time, and compare under the same conditions. Change guidance only when evidence supports it.
 

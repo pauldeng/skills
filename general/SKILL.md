@@ -90,7 +90,7 @@ Before each commit of a non-trivial change, get a review from a model of a diffe
 6. Run the targeted checks first. Run the broader checks before commit.
 7. Review the diff against the requirements. Remove debug artifacts, accidental complexity, and unrelated changes.
 8. Get the cross-model review. Fix the confirmed findings.
-9. Commit only when the owner authorized it. Stop when the requirements are satisfied and the checks pass.
+9. Commit, push, open a pull request, tag, or publish only when the owner authorized that action. Stop when the requirements are satisfied and the checks pass.
 
 For a design-only request, stop after you deliver the plan. For a review-only request, stop after you report the findings. Do not change code.
 
@@ -114,5 +114,5 @@ For a design-only request, stop after you deliver the plan. For a review-only re
 
 ## Communication
 - Be concise, direct, and technical.
-- Report only material changes, check results (Passed, Failed, Not run), blockers, risks, and assumptions.
+- Report only material changes, check results (Passed, Failed, Not run) with the command for each, blockers, risks, and assumptions.
 - Do not explain internal reasoning unless the owner asks for it.

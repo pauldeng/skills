@@ -68,8 +68,8 @@ Flow JSON rules for tests: ids never equal a type name or any property value (`i
 
 ## Causal tests
 
-- Write the failing test first and keep the failure message in the commit body.
-- Revert-check consequential regression tests where practical: remove the fix, observe the intended failure, restore. Characterization tests may intentionally pass before and after. Tests that passed with the fix deleted shipped more than once.
+- Keep the observed failure text of the regression test for the commit body.
+- If the test was written after the fix, revert-check it where practical: remove the fix, observe the intended failure, restore. Tests that passed with the fix deleted shipped more than once.
 - Assert the discriminating value (status text, error code, payload), not presence in a growing list.
 - For open dispatch catalogs, compare supported behavior with the authoritative versioned source; do not use regex matches of source branches as proof of behavior.
 - Fakes: 404 on unknown routes, event-driven `waitForRequest`, and a drift guard that every faked behaviour has one real-service counterpart test. Verify the fake against the pinned upstream source before writing tests on it (a fake modelled the wrong wire format and cost two review rounds).

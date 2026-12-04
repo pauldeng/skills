@@ -1,6 +1,6 @@
 # Requirements and Design
 
-Read for a new node or a consequential contract/dependency change. Answer from the request and repository first; state sensible defaults and ask only about decisions that would materially alter the result. Skip irrelevant rows: a string transform has no transport, topology, or release-design requirement.
+Read for a new node or a consequential contract/dependency change. The `general` skill owns the design method (prior-art research, risks, contract, data structures, asking the owner); this file adds the Node-RED decisions. Skip irrelevant rows: a string transform has no transport, topology, or release-design requirement.
 
 ## Decision checklist
 
@@ -36,17 +36,9 @@ Each item below was decided late in at least one real project and forced rework.
 
 ## Contract and handoff
 
-Use one compact decision record, in the requested output or a task file if useful:
-
-- **Outcome and non-goals.**
-- **Supported versions and architecture:** node types and resource ownership, only where applicable.
-- **Public contract:** fields, types, defaults, precedence, outputs, errors, and behavior during failure/redeploy.
-- **Acceptance checks:** observable outcomes and commands/fixtures needed.
-- **Evidence and unknowns:** versioned sources or probes, and consequential unresolved questions.
+Add to the `general` contract: supported Node-RED and Node.js versions, node types and resource ownership, and the public contract during failure and redeploy (fields, types, defaults, precedence, outputs, errors).
 
 For each variable input, choose behavior for absent/null, meaningful falsy values, valid types, and invalid types. Test discriminating equivalence classes; do not multiply a full JavaScript-value matrix across unrelated fields.
-
-The implementation AI consumes this record plus the relevant implementation reference. It does not regenerate requirements, a second decision table, or a release plan. Reopen decisions only when new evidence or requirements invalidate them.
 
 ## Architecture choices
 
@@ -54,4 +46,4 @@ The implementation AI consumes this record plus the relevant implementation refe
 - Documented Node-RED APIs only (the maintainer's standing decision: "strict api use"). A configurable output count is documented; the JSON output-map remap used by the core Switch node is an editor internal. Prefer one static output plus a routing field (`msg.<pkg>.ruleId`) over dynamic per-rule outputs; if outputs must vary, test wire preservation in the real editor.
 - Choose `RED.httpNode` or a dedicated listener for inbound service routes according to deployment/auth/isolation requirements. Do not force every webhook to create its own server. Admin actions use permission-protected `RED.httpAdmin` routes.
 - Define retry/idempotency and delivery semantics before adding automatic retries. Terminal validation/auth/configuration errors may require stopping, not infinite retry.
-- Probe the highest-risk unknown early: unavailable server, cancelled startup, partial redeploy, invalid input, or missing editor state. Do not build every topology a library happens to support.
+- Highest-risk unknowns to probe early: unavailable server, cancelled startup, partial redeploy, invalid input, missing editor state. Do not build every topology a library happens to support.
