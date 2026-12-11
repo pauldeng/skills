@@ -116,6 +116,27 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 ## 2026-09-26 — Public packages: moving files does not establish a publication boundary
 - Status: promoted to docs-and-release.md (Package checks: files allowlist, pack manifest).
 
+### 2026-12-11 kv-store Editor field kept its old value after fill() in CI
+- Root cause: not verified. The suspected cause: the editor moves the focus approximately 150 ms after a tray opens (`showTray` in `@node-red/editor-client`). If this occurs during `fill()`, the field keeps its old value.
+- Rule: in the tray helper, wait for the focus target. After `fill()`, make sure that the field has the new value.
+- Evidence: the delayed focus is in the editor source. One CI failure. In CI, 30 focused runs had 0 failures without the fix and 0 with an early fix. These runs do not show that the fix works.
+- Owner reference: testing.md (Editor tests).
+- Status: promoted.
+
+### 2026-12-11 kv-store Removed node can call done() after close
+- Root cause: queued input ran after close started. A late `done()` can notify Complete nodes. A late `done(error)` can notify Catch nodes.
+- Rule (proposed): document what the node does with queued and unfinished input at close. This conflicts with the `done(CLOSING)` contract of the template. Change both in one change.
+- Evidence: a test that calls the input handlers directly after close starts and records the `done()` calls. Each case fails when you remove the entry guard. It does not test late replies or real Complete and Catch delivery.
+- Owner reference: runtime-and-lifecycle.md, the node template, and its lifecycle test.
+- Status: logged.
+
+### 2026-12-11 kv-store Client with credentials can go to a disk context store
+- Root cause: the default context store was file-backed.
+- Rule: put a client that has credentials only in a store that you verified as memory-only.
+- Evidence: a flush test with a control value finds no test credential in the files of the built-in file store. It does not check the client key.
+- Owner reference: runtime-and-lifecycle.md (Credentials and HTTP), known-mistakes.md.
+- Status: promoted.
+
 ## Promotion checklist
 
 - The lesson is generalisable beyond one library or repository.

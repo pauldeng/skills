@@ -41,7 +41,10 @@ If you do one of these actions, read this file:
 ## Edit dialog layout rules (what the maintainer rejected in screenshots)
 
 - Use standard rows only: `<div class="form-row"><label for="node-input-x"><i class="fa fa-tag"></i> Label</label><input id="node-input-x" .../></div>`. Use native Node-RED classes and widgets before custom markup.
-- For numeric fields, use `<input type="number" min="0" step="1" placeholder="30">` plus a `validate`. The placeholder is the default value only, never the unit.
+- For numeric fields, use `<input type="number" min="0" step="1" placeholder="30">` plus a `validate`. The placeholder is the default value only, never the unit. Use a number input only if the field accepts only literal numbers. If the field also accepts a `${ENV}` reference, use a text input or a compatible TypedInput. When the dialog saves, keep the reference text. Validate the resolved value against the numeric contract. The browser clears text from a number input, and the save then stores an empty value. Add a browser test with these steps:
+  1. Open the edit dialog of a saved node that has a reference in the field.
+  2. Save the dialog.
+  3. Make sure that the saved node has the reference.
 - Put units and ranges after the input, in one consistent format across the package: `Timeout [ 30 ] seconds (1–300)`.
 - In checkbox rows, put the checkbox, then its short label, in one aligned flex row. The explanation is one line. Put anything longer in the help.
 - The host stylesheet caps `.form-tips` at `max-width: 450px`. Scope any override to a per-node wrapper class (`.acme-dialog .form-tips { max-width: none }`). Test at narrow width too. In a real bug, a wide fix overflowed an 800x600 tray.
@@ -106,6 +109,7 @@ Sends `msg.payload` to an Acme queue.
 ```
 
 - `text/markdown` help renders natively in the editor. The editor styles GitHub-style `[!NOTE] [!TIP] [!WARNING] [!IMPORTANT] [!CAUTION]` alerts. The editor does not render Mermaid and other client-side renderers. Use lists and tables.
+- Write the top-level property lines of Markdown help with no indent. Start each line with a colon at column 0: `: name (type) : text`. Put an empty line between the list and a paragraph before it. Node-RED shows an indented top-level line as a paragraph or as code. Prettier can indent the block. If the project uses Prettier, put `<!-- prettier-ignore -->` on the line before the script tag. In the editor, make sure that the help shows a property list.
 - Use this order: an intro of one to three lines, Inputs, Outputs, Details, References. The first intro paragraph becomes the palette tooltip. Use `msg.` property definition lists. Use `code` for property names. Do not use bold or italics in body text. Write for a non-developer.
 - Every claim in help maps to a test that passes: defaults, overrides, meaningful zero, error codes, what survives redeploy. Link authoritative external references (vendor docs pinned to the version, IANA registries). Do not paraphrase catalogs that become out of date.
 - Keep the one-line dialog hint and the help in sync. When you rename, grep all user-facing labels across `README`, `docs/`, help, and examples.

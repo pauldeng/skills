@@ -79,6 +79,7 @@ These are reported failure patterns from prior projects. They are not independen
 
 | Symptom | Root cause | Rule |
 |---|---|---|
+| Saved flows fail after an update because an env name contains a period | A new runtime name check was stricter than the names that the field accepted before | Keep the names that the field accepts. Keep a test with a name that contains a period |
 | `invalid ack status: [object Object]` after redeploy | `defaults.status` collided with the badge Node-RED writes on the editor node | Never name a `defaults` key `status`, `id`, `type`, `z`, `wires`, `x`, `y`, `changed`, `valid`, `dirty` |
 | Checkbox or field that changes nothing | Control without a runtime reader (`msgExpiration`, `allow_direct`, `Max Reconnect Attempts`) | Use source heuristics as leads. Before you delete the field, execute its behavior |
 | Feature with no control at all | `defaults` + runtime + help, no template checkbox | Same contract test, other direction |
@@ -145,6 +146,7 @@ These are reported failure patterns from prior projects. They are not independen
 | Health probe sent without the API token | Token added per call site | One outbound path adds auth everywhere |
 | Configuration callbacks reachable as public service routes | Internal callback registered as a service method | Internal routes on the app channel only |
 | Credentials pasted into chat three times | Convenience | Env-only injection. Agent never echoes. Recommend rotation once |
+| Client with credentials written to a disk context store | The node put a live client in a file-backed store | See runtime-and-lifecycle.md, Credentials and HTTP |
 | Plaintext secret retained in exports | Incomplete credential migration | Use credentials. When necessary, preserve flows that already exist through an explicit tested migration |
 
 ## Documentation drift

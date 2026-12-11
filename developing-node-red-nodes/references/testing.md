@@ -26,7 +26,7 @@ Small unit tests can isolate pure logic or inject transport faults. Do not use t
 | Runtime behavior | a focused test that proves the changed behavior. If the contract depends on Node-RED, use the real harness |
 | Editor structure (defaults, ids, help) | `scripts/check-editor-contract.mjs` as advisory preflight. Execute changed validator/widget behavior |
 | Editor behavior or layout | Playwright: persist, reopen, both themes, wide and narrow. Look at the screenshots |
-| Lifecycle (close, redeploy, reconnect) | runtime test for full deploy and modified-node deploy. Dead-port and blackhole-socket probes for close budgets |
+| Lifecycle (close, redeploy, reconnect) | runtime test for full deploy and modified-node deploy. Dead-port and blackhole-socket probes for close budgets. If the change affects owned resources, do the deploy that can show a leak many times. After each deploy is ready, compare the owned resources (connections, listeners, timers, routes) with those of the first deploy. Remove the flow. Then compare them with the empty-flow baseline |
 | Message contract | table-driven falsy matrix, and msg override precedence |
 | Dependency change | characterization tests on the old version first. Then the difference |
 | Package, files, examples | `scripts/check-package.mjs`, pack manifest test, examples round-trip in the harness |
@@ -95,10 +95,14 @@ Use `scripts/check-editor-contract.mjs` for static checks without a browser. It 
 Playwright (`assets/test/e2e`):
 - The supplied fixture starts one isolated Node-RED for each test. One worker limits contention. Only if isolation and cleanup stay proven, reuse a Node-RED for each worker.
 - Set the theme through `localStorage["view-dark-theme"]` before navigation. Find readiness from `window.RED?.workspaces?.active()` and a hidden loading overlay.
-- Open dialogs programmatically (`RED.editor.edit(RED.nodes.node(id))`, `RED.editor.editConfig("", type, "_ADD_")`) to prevent canvas double-click races. Wait for tray animations to finish.
+- Open dialogs programmatically (`RED.editor.edit(RED.nodes.node(id))`, `RED.editor.editConfig("", type, "_ADD_")`) to prevent canvas double-click races. Wait for tray animations to finish. In the helper that opens a tray, do these steps:
+  - After a tray opens, Node-RED can move the focus to a target in the tray body. The delay is approximately 150 ms. By default, the target is the first focusable element. A tray can set a different target, or no target.
+  - If the focus moves while Playwright fills a field, the field can keep its old value.
+  - If the tray has a target, wait until the tray setup is complete. Then wait until the target has the focus.
+  - After you fill a field, make sure that the field has the new value. This check also finds the failure if the focus wait cannot find it.
 - Config-node trays use `#node-config-dialog-ok`. Node trays use `#node-dialog-ok`. Scope locators to ids or `label[for=]`. Never use bare `text=`.
 - After you fill, save, and reopen the dialog, assert that values persist. After you seed valid values, assert zero `.input-error`. Assert `scrollWidth <= clientWidth` on the tray body at 1440x900 and 800x600 in light and dark. Save screenshots. Look at them.
-- Use `expect(async () => ...).toPass()` only around gestures that the editor can ignore. Use `trace: "retain-on-failure"`. Prove a flake fix with `--repeat-each 10`.
+- Use `expect(async () => ...).toPass()` only around gestures that the editor can ignore. Use `trace: "retain-on-failure"`. Prove a flake fix with `--repeat-each 10`. If the flake fails only in CI, follow the flaky-test rule of the general skill.
 - Load a legacy flow fixture that lacks the new properties. Reopen its dialog.
 
 ## Integration with a real service
@@ -163,6 +167,7 @@ Every step below came from a real failed CI run that people first misdiagnosed.
 - Put the declared floor and the current LTS in the Node matrix. If an `EBADENGINE` install failure occurs on the floor job, a dev tool raised its own floor. Pin the tool, or raise the package floor deliberately. Never raise the package floor silently.
 - Serialize anything that spawns processes or containers inside a job (`--test-concurrency=1`). Four parallel files that spawn Docker hung GitHub runners repeatedly. The maintainer chose `max-parallel: 1` on Docker-heavy matrices to limit concurrent pulls.
 - Pre-pull images by tag and digest in a `pretest` step, outside test clocks. Make sure that the tag and the digest belong together.
+- By default, GitHub skips a job if a job in its `needs` list fails. A skipped required check can count as a pass. If a required check merges the data of a matrix job (for example, coverage), give it `if: ${{ always() }}`. If `needs.<job>.result` is not `success`, make it fail. If the data of an expected shard is missing, make it fail.
 - GitHub `services:` cannot pass command flags to the container. JetStream tests failed and looked like code bugs until the broker moved to `docker run` or compose.
 - Containers that write into the checkout as root break the next step or the runner cleanup. Write into a temp dir. Clean on a best-effort basis after `docker rm -f -v`. Never fail a test on that cleanup.
 - For Playwright, run `npx playwright install --with-deps chromium` in the workflow. Use one worker. Use `trace: retain-on-failure`. Upload traces as artifacts.

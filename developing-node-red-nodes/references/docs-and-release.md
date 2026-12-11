@@ -66,7 +66,7 @@ The supplied GitHub workflow is an optional template. It is not authorization to
    The publish job of the template reruns local and editor checks. For the adapted product, add real-service and clean-install checks.
 3. For trusted publishing, do these actions:
    - Grant only the necessary permissions (`contents: read`, `id-token: write` for the supplied GitHub example).
-   - Use the registered environment.
+   - Use the registered environment. In GitHub Actions, the first run that names an environment creates it with no protection if it does not exist. Before that run, make sure that the environment exists and has the approved protection rules. Do this check again after a rename.
    - Compare the tag with the package version.
    - Publish with provenance.
    - Do not invent reusable token secrets.
@@ -84,6 +84,6 @@ The supplied GitHub workflow is an optional template. It is not authorization to
    - Make sure that the released tree and the tested tree have the same hash. A squash-merge changes the tree hash.
    - Install the published package into clean Node-RED. Deploy an example.
 
-   If requested, submit/refresh the Flow Library entry.
+   If requested, submit/refresh the Flow Library entry. After the new version appears on the Flow Library, examine its README links there.
 
 A broken release needs a new version. Do not retag a published version. Deprecation or rollback actions follow user authorization. Never label a local dry run as release success.

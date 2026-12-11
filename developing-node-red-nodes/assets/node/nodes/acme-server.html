@@ -60,13 +60,14 @@
   <div class="form-tips">Credentials are stored encrypted by Node-RED and never exported with the flow.</div>
 </script>
 
+<!-- prettier-ignore -->
 <script type="text/markdown" data-help-name="acme-server">
-  Connection settings shared by all Acme nodes. One connection is opened per server configuration and shared by every node that uses it.
+Connection settings shared by all Acme nodes. One connection is opened per server configuration and shared by every node that uses it.
 
-  ### Details
+### Details
 
-  The connection opens on first use. The bundled client is a loopback demonstration; it does not implement network I/O, TLS, authentication, or reconnects. Replace it with a verified adapter before production use. Nodes show `connecting`, `connected`, or `disconnected` from this shared state.
+The connection opens on first use. The bundled client is a loopback demonstration; it does not implement network I/O, TLS, authentication, or reconnects. Replace it with a verified adapter before production use. Nodes show `connecting`, `connected`, or `disconnected` from this shared state.
 
-  > [!NOTE]
-  > Blocking or subscribing nodes open their own dedicated connection; see the help of those nodes.
+> [!NOTE]
+> Blocking or subscribing nodes open their own dedicated connection; see the help of those nodes.
 </script>

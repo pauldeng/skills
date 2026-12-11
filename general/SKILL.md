@@ -32,7 +32,7 @@ For each new component or feature, study similar mature projects before you desi
 
 Produce a plan that any AI can execute without a second design pass. The plan has these parts:
 - **Contract:** the goal, the non-goals, the public interfaces, the data and error behavior, and acceptance checks that an AI can run.
-- **Risks:** the unknowns that can change the design. Before you accept the design, resolve each risk with a small probe. A probe is a spike, a doc lookup, or a real call.
+- **Risks:** the unknowns that can change the design. Before you accept the design, resolve each risk with a small probe. A probe is a spike, a doc lookup, or a real call. A dependency can have a defect. Use a probe to find if a supported operation gets the defect. Keep a permanent test or a local fix only if it does.
 - **Tracer bullet first:** identify the most critical path. Make it work end to end through the real layers (input, logic, storage or I/O, output). Use minimal features. Then add the other features. Do not build one complete layer at a time.
 - **Data structures and algorithms:**
   - For each core operation, compare the options and their time and space complexity.
@@ -79,6 +79,7 @@ Keep one canonical plan and decision record. When a decision changes, update the
   - Wait for events, not for fixed sleeps.
   - Run a fast subset first.
 - A bug fix includes a regression test that fails before the fix and passes after the fix.
+- For a flaky test, run it without the fix and with the fix in the same conditions. Record the failures and the runs for each. If the test did not fail without the fix, the runs do not show that the fix works. Make CI keep the failure artifacts.
 - Do not make changes only to increase the coverage percentage. If you did not run a check, do not say that it passed.
 
 ## Orchestration and models
@@ -105,11 +106,13 @@ Use a strong model as the orchestrator and advisor. Use sub-agents to execute th
 Before each commit of a non-trivial change, get a review from a model of a different vendor than the author. Models of the same family often miss the same defects.
 - If the author is not an OpenAI model, use Codex as the primary reviewer. `codex review --uncommitted` (or `--base <branch>`) does not accept a custom prompt. To include the requirements, use `codex exec --sandbox read-only -`. Send it the instructions, the requirements, and `git diff --staged`. This also limits the review to the staged diff.
 - If the author is an OpenAI model, or if Codex is not available, use Gemini through the Antigravity CLI. Run `agy -p "<prompt>" --model <gemini-model> --mode plan`. To see the models, run `agy models`. The plan mode keeps the review read-only.
-- If the prompt is large, write the instructions and `git diff --staged` to a file. Tell the reviewer to read the file. Add its folder with `--add-dir`.
+- If the prompt is large, write the instructions and `git diff --staged` to a file. Write the instructions with a quoted heredoc (`<<'EOF'`). An unquoted heredoc expands variables and runs the commands in backticks and `$()`. Tell the reviewer to read the file. Add its folder with `--add-dir`.
 - If the author is a Gemini model, do not use Gemini.
 - Give the reviewer the requirements and the diff, not your conclusions.
-- Before you send the diff, make sure that it contains no secrets. Also examine the removed lines. Use only reviewer providers that the owner approved for the repository.
-- Treat findings as leads. Before you change code, reproduce each finding or check it against the source or the official docs. Record each rejected finding and the reason.
+- Run each reviewer with a deadline. If the reviewer does not answer before the deadline, use the next reviewer from the rules above. If no reviewer is available, follow the steps for "no external reviewer".
+- Before you write or send the prompt or the diff, make sure that they contain no secrets. Examine the added lines and the removed lines. Use only reviewer providers that the owner approved for the repository.
+- Treat findings as leads. Before you change code, reproduce each finding or check it against the source or the official docs. Record each rejected finding and the reason. Before you reject a finding because its input cannot occur, find all sources of that input. Include entry points, trust boundaries, and values that the program makes. Show that no source gives that input.
+- If a reviewer repeats a finding that you rejected with evidence, ask the owner. If the same class of defect returns after two fixes, examine a simpler design.
 - Scale the review to the risk. Trivial changes (typos, format changes) do not need a review. Security, data, concurrency, and public-API changes always need a review.
 - Review the final diff. If you change code after the review, run the affected checks again. Then get a review of the changes.
 - If no external reviewer is available, do these steps:
@@ -127,7 +130,7 @@ Before each commit of a non-trivial change, get a review from a model of a diffe
 6. Run the targeted checks first. Before commit, run the broader checks.
 7. Review the diff against the requirements. Remove debug artifacts, accidental complexity, and unrelated changes.
 8. Get the cross-model review. Fix the confirmed findings.
-9. If the owner did not authorize an action, do not do it. This applies to commit, push, pull request, tag, and publish.
+9. If the owner did not authorize an action, do not do it. This applies to commit, push, pull request, tag, and publish. It also applies to live settings, such as repository rules and environments. After you apply approved settings, read the changed values. Compare them with the approved values. Record them in the docs that the owner approved.
 10. When the requirements are satisfied and the checks pass, stop.
 
 For a design-only request, stop after you deliver the plan. For a review-only request, stop after you report the findings. Do not change code.

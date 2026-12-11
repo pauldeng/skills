@@ -82,6 +82,8 @@ Keep secrets in Node-RED credentials. Do not put them in exported defaults, stat
 
 Protect `RED.httpAdmin` actions with the appropriate `RED.auth.needsPermission`. Validate input. Bound responses. Redact responses. Cancel request-owned work on disconnect.
 
+If a node puts a live client that has credentials into context, find the effective store before each write. The store can come from a name in the configuration, from the default store, or from an unknown name that goes to the default store. Reject a store that you cannot verify as memory-only. Test a named persistent store, a persistent default store, and an unknown name. In each test, make sure that a control value is on disk. Then make sure that the files contain no client key and no test credential.
+
 Use `RED.httpNode` or a dedicated listener for service routes, according to the deployment/security contract. Neither is necessary in every case.
 
 ## Templates and evidence
