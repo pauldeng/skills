@@ -1,0 +1,10 @@
+interface:
+  display_name: Developing Rust GUI Apps
+  short_description: Build, test, and release desktop apps in Rust
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
