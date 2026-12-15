@@ -31,6 +31,7 @@ These are reported failure patterns from prior projects. They are not independen
 | Watcher stops after editor save or delete-and-recreate | `fs.watch(file)` follows the inode. The code re-armed the watcher only after a success | Watch the parent directory by basename. Debounce. Re-arm unconditionally. `on("error")`. Last-known-good |
 | Process crash from an unhandled watcher error | No `error` listener on a long-lived handle | Every long-lived handle gets an `error` listener that reports, closes, and re-arms |
 | Health probe or startup rejects and nodes stay "connecting" forever | The code assumed that a later event will follow | If the node status is still "connecting", publish disconnected in `catch`. Mirror sibling nodes |
+| Agent session killed by the operating system during a test run | A failed `assert.equal` on a live client object grew the memory to about 20 GB | Compare plain data, never live objects. Run live tests under a memory limit |
 
 ## Async and ordering
 
@@ -79,6 +80,8 @@ These are reported failure patterns from prior projects. They are not independen
 
 | Symptom | Root cause | Rule |
 |---|---|---|
+| A rename and deploy turned TLS verification off | The dialog showed an absent property as false, and the runtime used true | The dialog applies the runtime rule of each property. Test a flow without the property and with explicit `false` |
+| Tab selection for invalid fields never became correct | The dialog copied the Node-RED validators to select a tab | Open the first tab. Mark a tab from the `.input-error` marks after Node-RED validates |
 | Saved flows fail after an update because an env name contains a period | A new runtime name check was stricter than the names that the field accepted before | Keep the names that the field accepts. Keep a test with a name that contains a period |
 | `invalid ack status: [object Object]` after redeploy | `defaults.status` collided with the badge Node-RED writes on the editor node | Never name a `defaults` key `status`, `id`, `type`, `z`, `wires`, `x`, `y`, `changed`, `valid`, `dirty` |
 | Checkbox or field that changes nothing | Control without a runtime reader (`msgExpiration`, `allow_direct`, `Max Reconnect Attempts`) | Use source heuristics as leads. Before you delete the field, execute its behavior |

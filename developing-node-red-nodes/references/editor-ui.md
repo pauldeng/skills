@@ -36,6 +36,7 @@ If you do one of these actions, read this file:
 
   In a real bug, the status badge overwrote a `defaults.status` key on redeploy.
 - Secrets use `credentials: { password: { type: "password" }, token: { type: "password" } }` in both the editor definition and the runtime `registerType` third argument. Never put a secret in `defaults`. Give password inputs `autocomplete="new-password"`.
+- The dialog must show each saved value as the runtime reads it. Apply the runtime rule of each property in the dialog, including the absent value, `null`, `""`, and `false`. In one package, the runtime verified TLS when the property was absent, but the dialog showed the check box clear. A rename and a deploy then turned verification off. Test a flow without the property and a flow with explicit `false`. Save and deploy without an edit to that field.
 - Optional object/JSON fields default to `""` (blank), not `{}`. The runtime omits the field when it is blank. Normalize a saved legacy `{}` to blank in `oneditprepare`, or the placeholder never shows.
 
 ## Edit dialog layout rules (what the maintainer rejected in screenshots)
@@ -48,7 +49,12 @@ If you do one of these actions, read this file:
 - Put units and ranges after the input, in one consistent format across the package: `Timeout [ 30 ] seconds (1–300)`.
 - In checkbox rows, put the checkbox, then its short label, in one aligned flex row. The explanation is one line. Put anything longer in the help.
 - The host stylesheet caps `.form-tips` at `max-width: 450px`. Scope any override to a per-node wrapper class (`.acme-dialog .form-tips { max-width: none }`). Test at narrow width too. In a real bug, a wide fix overflowed an 800x600 tray.
-- Show only the rows that are relevant to the selected mode/command/backend. In `oneditprepare`, initialize from the saved config. Bind one `change` handler. Call it once immediately. Hidden rows must not invalidate the node. Cross-field validators resolve the active mode from the open control or saved state, as above.
+- If a dialog has many fields, divide it into tabs. Put the necessary fields on the first tab and the advanced fields on a later tab. Always open the first tab.
+  - `RED.tabs.create` and the `.input-error` class are not in the documented editor API. The core MQTT broker node calls `RED.tabs.create`. The editor sets `.input-error` on invalid fields. If you use them, record the exception. Test it against the installed Node-RED version.
+  - A field on an inactive tab still validates. Only a row that does not apply to the selected mode must not invalidate the node.
+  - To show an invalid field on a hidden tab, read the `.input-error` marks after Node-RED validates the dialog. Mark the tab label. Make sure that the mark appears and clears.
+  - Do not copy the Node-RED validators to select a tab. The copy does not stay equal to Node-RED.
+- Show only the rows that are relevant to the selected mode/command/backend. In `oneditprepare`, initialize from the saved config. Bind one `change` handler. Call it once immediately. Rows that do not apply to the selected mode must not invalidate the node. Cross-field validators resolve the active mode from the open control or saved state, as above.
 - When the user switches modes, never overwrite what the user typed. Keep a per-mode buffer inside the dialog. If the field still holds the default, you can swap a default port 6379/5432. Otherwise, do not swap it.
 - For open-ended vocabularies (command names, event types), use `<input list="acme-commands">` + `<datalist>`, so unknown or new values still work. Closed `<select>` lists can become out of date against the upstream catalog.
 - Use TypedInput for anything that can come from the message or context. Persist both `prop` and `propType` (`defaults: { key: { value: "payload" }, keyType: { value: "msg" } }`). Then use `$("#node-input-key").typedInput({ default: "msg", typeField: "#node-input-keyType", types: ["msg", "flow", "global", "str", "num", "env", "jsonata"] })`. Evaluate at use time in the runtime (see runtime reference).
@@ -112,6 +118,10 @@ Sends `msg.payload` to an Acme queue.
 - Write the top-level property lines of Markdown help with no indent. Start each line with a colon at column 0: `: name (type) : text`. Put an empty line between the list and a paragraph before it. Node-RED shows an indented top-level line as a paragraph or as code. Prettier can indent the block. If the project uses Prettier, put `<!-- prettier-ignore -->` on the line before the script tag. In the editor, make sure that the help shows a property list.
 - Use this order: an intro of one to three lines, Inputs, Outputs, Details, References. The first intro paragraph becomes the palette tooltip. Use `msg.` property definition lists. Use `code` for property names. Do not use bold or italics in body text. Write for a non-developer.
 - Every claim in help maps to a test that passes: defaults, overrides, meaningful zero, error codes, what survives redeploy. Link authoritative external references (vendor docs pinned to the version, IANA registries). Do not paraphrase catalogs that become out of date.
+- Explain each option that is difficult to understand. Examples are a cron pattern, retries and backoff, concurrency limits, and a migration.
+  - Give one short explanation.
+  - Give one `msg` example. If the option has no `msg` input, give a configuration example.
+  - Link to the official guide of the library. A link to an API reference only does not explain the option.
 - Keep the one-line dialog hint and the help in sync. When you rename, grep all user-facing labels across `README`, `docs/`, help, and examples.
 
 ## Examples
@@ -125,9 +135,13 @@ Sends `msg.payload` to an Acme queue.
 - Optional static preflight: `scripts/check-editor-contract.mjs` flags controls or reads that are likely not present, duplicate ids, colors, and help. It is source-text lint, not proof. Composite widgets, dynamic registrations, and editor-only properties need judgment and behavior tests.
 - After any `.html` change, run Playwright against a real editor:
   - Open the dialog. Set the values. Save. Reopen the dialog. Assert that the saved values persist.
-  - Run at standard, enlarged, and narrow (800x600) sizes in light and dark themes. To enlarge, drag the tray wider.
+  - Run with browser viewports of 1440x900 and 800x600 in light and dark themes. Also drag the tray wider. This list is the canonical size list for dialog tests.
   - Assert `scrollWidth <= clientWidth` on the dialog form.
-  - Look at the screenshots.
+  - Look at the screenshots. Also take a screenshot of each dialog and its help with a browser viewport of 1920x1080 and of 2560x1440. At these sizes, examine the label alignment, the inputs that grow, clipped text, and long code lines in the help.
+  - Use synthetic values in credential fields. Mask password inputs. Before you attach a screenshot to a reviewer, make sure that it shows no secret, token, or connection URL.
+  - Do these screenshot steps if the diff against the base branch changes one of these items:
+    - The editor HTML, the Playwright specs, or the icons.
+    - The `node-red` or Playwright version.
   - Config-node dialogs render in a different container than `#dialog-form`. Scope locators to `label[for="node-config-input-x"]` or ids, never bare `text=`.
 - Load a flow JSON with new properties absent. Then reopen the dialog. `defaults` initialize new nodes only. Saved flows keep old shapes.
 

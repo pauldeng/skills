@@ -225,3 +225,22 @@ Append-only. One entry per verified lesson from real work. Promote to a referenc
 ## 2026-12-04 — Process: a public API changed without the owner
 - Status: promoted to ai-working-agreement.md (Orchestration).
 
+## 2026-12-15 queue — A failed assertion on a live client stopped the agent session
+- Root cause: a failed `assert.equal` on a live BullMQ job. No memory limit was set. Evidence: the systemd-oomd entry in the user journal of 2026-12-12 reported about 20 GB for the session scope. In the queue package, `test/async-style.test.js` now rejects live-object asserts.
+- Status: promoted to testing.md, known-mistakes.md, and the general skill.
+
+## 2026-12-15 queue — A rename and deploy turned TLS verification off
+- Root cause: the dialog read an absent `tlsRejectUnauthorized` as false, and the runtime read it as true. Evidence: a Playwright regression test for a flow without the property.
+- Status: promoted to editor-ui.md, known-mistakes.md.
+
+## 2026-12-15 queue — Tab selection from copied validators did not converge
+- Root cause: the dialog copied Node-RED validation to open the tab with an invalid field. Five review rounds found new cases. Evidence: the design changed to tab marks from `.input-error`.
+- Status: promoted to editor-ui.md, known-mistakes.md.
+
+## 2026-12-15 queue — A hand-written pool checkout for a schema check hung and crashed
+- Root cause: the node checked out a `pg` client by hand. Evidence: four review rounds, then `pool.query()` with timeouts.
+- Status: promoted to runtime-and-lifecycle.md and the general skill.
+
+## 2026-12-15 queue — Unit tests replaced by live tests
+- Root cause: in-process tests used fakes of code that the package owns. Evidence: 47 tests moved to live tests, and a live test failed for 103 of 104 deliberate breaks.
+- Status: promoted to testing.md and the general skill.

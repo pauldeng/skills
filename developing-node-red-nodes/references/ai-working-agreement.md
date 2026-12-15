@@ -15,6 +15,7 @@ If you commit, report evidence, run an evaluation, or an environment failure occ
 - At each phase change (design to implementation, start of each plan task), read the role and workflow rules of the loaded skills again. Before the first code edit of a task, decide "delegate" or "do it myself". Do it yourself only if it costs fewer tool calls than a brief. Run lint and format on your own files before a handoff.
 - Generated shared state (lockfile, `node_modules`, build output, local registries) has one owner: the orchestrator. Each parallel brief says "do not run install; send a request". After parallel work, verify the lockfile and `npm ls`.
 - A task that depends on the tracer task does not start until its done check passes and the orchestrator runs it again. A brief contains one plan task, or tasks with no dependency between them. Keep deferred work outside the active tree.
+- Put the test and process rules of the `general` skill in each executor brief. Add the `check-async-style.mjs` gate.
 - An addition or change to a public contract (exports, type names, message shape, error codes) is an owner decision. Ask first, with the problem, the proposal, and the trade-off.
 
 ## Evidence

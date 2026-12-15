@@ -19,6 +19,8 @@ Apply these priorities in this order:
 - If you find a simpler, safer, or more correct solution, stop. Ask the owner about it.
 - If a requirement conflicts with these priorities, ask the owner.
 - When you ask, state the problem, your proposal, and the trade-off in a few lines.
+- Ask one question at a time. Make each question complete without the earlier text, because the owner sees only the question.
+- Record each owner decision with its date in the plan. A later decision replaces an earlier decision. It does not cancel the other decisions.
 - Ask only about decisions that change the result. For all other decisions, choose the conventional default. Record the default. Then continue.
 - Do not silently deviate from a decision. Do not silently obey an instruction that you know is wrong.
 
@@ -60,10 +62,15 @@ Keep one canonical plan and decision record. When a decision changes, update the
 - Prefer new dependencies that are mature, maintained, and widely used. A new dependency must have a compatible license.
 - Use the data structures and algorithms from the plan. Check them against the real workload: data size, access pattern, and memory. If an assumption is wrong, compare the options again.
 - Validate input at trust boundaries. Handle the errors that can cause data loss or corruption. Never log or commit secrets.
+- A password that the test suite generates for each run, for a local container only, is not a secret. Do not add hardening for it in test code. The product code must still never log, export, or show a credential.
 - Make operations idempotent. Make resource cleanup deterministic (timeouts, cancellation, close, shutdown).
 - Add logs, metrics, and error messages that let an operator diagnose a failure without a debugger.
 - If dead or obsolete code is in scope, remove it. If backward compatibility is not a requirement, do not keep it.
 - Do not optimize speculatively. If a performance decision is uncertain, measure it.
+- Rank only the code of the project in a profile report or a complexity audit. Show the time in dependencies as one external total. For a dependency call, record the method that the code calls. Do not document the internal cost of the dependency. Read the dependency source when it explains a behavior of the project.
+- Profile under a realistic load. Change a hot spot only if the change gives a measurable gain and keeps the behavior.
+- Let the client library own connections: connect, retry, timeout, and reconnect. The project code reports the connection status and the errors. It also closes the clients that it made. Use the options of the library before you write your own timers or retry code. Make sure that the options bound each step: the connection, the acquisition from a pool, and the request.
+- Before a release, audit the project for over-engineering. Find code, tests, tooling, and documents that you can delete or make simpler. Before you change code, get the audit list reviewed by a model of a different vendor. Give the reviewer the code, not your reasons.
 - Review security, reliability, and performance in proportion to the affected surface.
 - Do not make unrelated refactors.
 
@@ -71,6 +78,14 @@ Keep one canonical plan and decision record. When a decision changes, update the
 - Test against real components that run locally or in a container. Examples are a database, a broker, a file system, a browser, an HTTP service, and a device.
 - If the real component is unavailable, non-deterministic, expensive per run, or destructive, you can use a fake. In other cases, do not use a fake. Record each fake and the reason for it.
 - Do not mock code that you own. Write unit tests only for pure logic (parsers, calculations, state machines). Only where unit tests are the fastest correct check, write them.
+- Prefer end-to-end tests through the real product, the real UI, and the real services to unit tests. Before you delete a unit test that an end-to-end test replaces, break the code on purpose. Make sure that the end-to-end test fails.
+- By default, use two test tiers:
+  - The CI tier is the minimum gate for each pull request. Set a time limit for the whole CI workflow, with a cold cache and with a warm cache.
+  - The local tier runs all the tests and has no time limit.
+  - List the required results for each tier as pairs of a deployment and a test. A missing or skipped required pair fails the tier. If a deployment does not support a feature, list that one pair as an expected skip. The expected skip does not apply to other deployments.
+- Report the coverage. Do not make the coverage percentage a gate.
+- Run heavy test runs under a memory limit for the project. On Linux with a systemd user session, use `systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 <command>`. Make sure that the limit is effective. With cgroup v2, run `sh -c 'd=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup); cat $d/memory.max $d/memory.swap.max'` in the same scope. It must show the limit and `0`. If the host cannot enforce the limit, use a container with a memory limit. If no container is available, ask the owner. The scope limit does not apply to containers that a Docker daemon starts. Give them their own limits. In one project, a failed assertion on a live client object grew the memory to about 20 GB. The operating system then stopped the complete agent session.
+- Never pass a live library object (a client, a job, a connection) to an equality assertion. Compare plain data: the IDs, the states, or the serialized fields.
 - Each test must protect one requirement or one known failure mode. Delete or merge tests that duplicate coverage, test the implementation instead of the behavior, or only test the framework.
 - Review the changed and affected tests for cost:
   - Share immutable setup.
@@ -93,6 +108,8 @@ Use a strong model as the orchestrator and advisor. Use sub-agents to execute th
 | Backup cross-model reviewer | Independent review if the primary is not available or not independent | A different vendor: Google Gemini |
 
 - Model names change quickly. Before you hard-code a model ID, check the current model list.
+- After the context is compacted or summarized, read the loaded skills and the plan again before the next action. A summary does not keep all the rules.
+- Wait for background work with the completion notification of the task runner, or with `wait <pid>` in the shell that started it. Do not poll a process by a pattern. A `while pgrep -f <pattern>` loop finds its own shell and never stops. When the work is complete, stop each background process that you started.
 - Give each sub-agent a self-contained brief. The brief contains these items:
   - The goal and the contract.
   - The files that the sub-agent owns.
@@ -113,6 +130,9 @@ Before each commit of a non-trivial change, get a review from a model of a diffe
 - Before you write or send the prompt or the diff, make sure that they contain no secrets. Examine the added lines and the removed lines. Use only reviewer providers that the owner approved for the repository.
 - Treat findings as leads. Before you change code, reproduce each finding or check it against the source or the official docs. Record each rejected finding and the reason. Before you reject a finding because its input cannot occur, find all sources of that input. Include entry points, trust boundaries, and values that the program makes. Show that no source gives that input.
 - If a reviewer repeats a finding that you rejected with evidence, ask the owner. If the same class of defect returns after two fixes, examine a simpler design.
+- Limit the review rounds. If two rounds in sequence find only minor findings, ask the owner to close the review. Give the owner three options: commit now, one more round, or continue to the stop rule. The stop rule of the owner stays in force until the owner decides.
+- Exact text about the behavior of a dependency causes many review rounds. Each exact rule shows a new edge case. Link to the documentation of the dependency instead.
+- If a user interface changed, take screenshots of each changed view. Use the default window size and two large sizes. Look at the screenshots yourself. Make sure that they contain no secret, token, or connection URL. Then attach them to the reviewer. Ask the reviewer to make sure that each image shows what the step claims. Also ask the reviewer to examine the layout.
 - Scale the review to the risk. Trivial changes (typos, format changes) do not need a review. Security, data, concurrency, and public-API changes always need a review.
 - Review the final diff. If you change code after the review, run the affected checks again. Then get a review of the changes.
 - If no external reviewer is available, do these steps:
@@ -130,8 +150,9 @@ Before each commit of a non-trivial change, get a review from a model of a diffe
 6. Run the targeted checks first. Before commit, run the broader checks.
 7. Review the diff against the requirements. Remove debug artifacts, accidental complexity, and unrelated changes.
 8. Get the cross-model review. Fix the confirmed findings.
-9. If the owner did not authorize an action, do not do it. This applies to commit, push, pull request, tag, and publish. It also applies to live settings, such as repository rules and environments. After you apply approved settings, read the changed values. Compare them with the approved values. Record them in the docs that the owner approved.
-10. When the requirements are satisfied and the checks pass, stop.
+9. Before a release, examine the latest version of each dependency again. A dependency can release a new version between the plan and the release.
+10. If the owner did not authorize an action, do not do it. This applies to commit, push, pull request, tag, and publish. It also applies to live settings, such as repository rules and environments. After you apply approved settings, read the changed values. Compare them with the approved values. Record them in the docs that the owner approved.
+11. When the requirements are satisfied and the checks pass, stop. If the owner asked you to pause before a step, stop before that step and wait.
 
 For a design-only request, stop after you deliver the plan. For a review-only request, stop after you report the findings. Do not change code.
 
@@ -163,9 +184,12 @@ Before you commit documentation, get an AI review. This review is the STE gate. 
 - If this checklist is stricter than Issue 9, the checklist applies.
 - If a different model is available, it does the review.
 - The reviewer also checks that the rewrite did not change the technical meaning.
+- The reviewer also checks each technical claim against the code.
 
 Other documentation rules:
 - Use progressive disclosure. Write a short entry document. Put the details in linked references.
+- For an option that is difficult to understand, give a short explanation, one example, and a link to the official guide of the dependency.
+- Write release notes for the user: a summary, the breaking changes, the additions, the fixes, the known limitations, and the verification. Use absolute links to the release tag. Do not copy the complete changelog.
 - Document the decisions, contracts, and operations that the code cannot show. Do not repeat the code in prose.
 - If the behavior and the contract do not change, do not change the documentation.
 

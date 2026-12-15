@@ -37,9 +37,12 @@ Use these decisions. Only if evidence shows a conflict, ask again.
 - Code structure: `<keep the layout | divide into modules if the plan shows an advantage>`.
 - Runtime dependencies: `<approved list | each new one needs approval>`.
 - Test stack: `<keep the current stack | change to: name>`.
-- CI tests: `<tiers or deployments | none>`. Local-only tests: `<tiers or deployments | none>`. CI time limit: `<minutes | none>`.
+- CI tier: tests `<test categories | none>`, deployments `<list | none>`. Local tier: tests `<test categories | none>`, deployments `<list | none>`. CI time limit for the whole workflow: `<minutes | none>`.
 - Coverage gate: `<none | runtime percent, editor percent>`.
-- Profile check: `<none | local, before a release, with this scope: scope>`.
+- Profile check: `<none | local, before a release, code of this package only>`.
+- Simplification audit: `<none | before the release, reviewed by a model of another vendor>`.
+- Visual inspection of the editor: `<none | the screenshot steps of the skill when the editor changes>`.
+- Memory limit for test runs: `<value, for example 6G | none>`.
 - Scheduled CI jobs: `<permitted | not permitted>`.
 - Documents: style `<skill default | name>`. Agent documents: `<skill default | layout of a reference repository>`. Local-only documents: `<list | none>`.
 - Release, if in scope:
@@ -53,7 +56,9 @@ Use these decisions. Only if evidence shows a conflict, ask again.
 - Orchestrator model: `<model>`. Executor model: `<model>`.
 - Primary reviewer: `<model and effort>`. Backup reviewer: `<model | none>`. Time limit for each review: `<minutes>`.
 - Stop rule for plan review: `<no MAJOR finding | no open finding>`. Stop rule for commit review: `<no open finding | no MAJOR finding>`. A finding is open until you correct it or reject it with evidence.
-- Questions to the owner: `<one set before the plan review | when they occur>`.
+- Questions to the owner: `<a series of single questions before the plan review | single questions when they occur>`.
+- Review round limit: `<number of consecutive minor-only rounds before you ask the owner to decide | none>`. The stop rules above stay in force until the owner decides.
+- Pause points: `<the tasks before which you stop and wait for the owner | none>`.
 - Final report: `<results only | results, lessons, and recommended skill updates>`.
 
 ## 6. Authorization

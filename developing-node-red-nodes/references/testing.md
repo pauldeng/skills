@@ -25,7 +25,7 @@ Small unit tests can isolate pure logic or inject transport faults. Do not use t
 |---|---|
 | Runtime behavior | a focused test that proves the changed behavior. If the contract depends on Node-RED, use the real harness |
 | Editor structure (defaults, ids, help) | `scripts/check-editor-contract.mjs` as advisory preflight. Execute changed validator/widget behavior |
-| Editor behavior or layout | Playwright: persist, reopen, both themes, wide and narrow. Look at the screenshots |
+| Editor behavior or layout | Playwright: persist, reopen, both themes, and the sizes in "Verifying the dialog" of [editor-ui.md](editor-ui.md). Look at the screenshots |
 | Lifecycle (close, redeploy, reconnect) | runtime test for full deploy and modified-node deploy. Dead-port and blackhole-socket probes for close budgets. If the change affects owned resources, do the deploy that can show a leak many times. After each deploy is ready, compare the owned resources (connections, listeners, timers, routes) with those of the first deploy. Remove the flow. Then compare them with the empty-flow baseline |
 | Message contract | table-driven falsy matrix, and msg override precedence |
 | Dependency change | characterization tests on the old version first. Then the difference |
@@ -43,6 +43,10 @@ Small unit tests can isolate pure logic or inject transport faults. Do not use t
 | integration (`test/integration`): real service in Docker | `--test-concurrency=1` | Docker | < 3 min |
 | e2e (`test/e2e`): Playwright against the real editor | `playwright test` | Chromium | < 90 s |
 | release-only: tarball install into clean Node-RED, compose topology matrix, cloud tier | scripts | Docker, env | outside the PR gate |
+
+Make the runtime, integration, and e2e tiers carry most of the evidence: a real Node-RED, the real editor in a browser, and the real service. The `general` skill gives the unit-test rule and the tier split.
+
+For a Node-RED package, the plan names the deployments of each tier before the work starts. The CI tier usually has one deployment for each backend. The local tier has the topology matrix. The CI tier also runs one Playwright smoke test. The local tier runs all the live tests and the full Playwright suite. The release-only tier in the table above stays outside the pull-request gate. Add a script for each tier to `package.json`, because the template has none. Record each required result as a pair of a deployment and a test name. If a required pair is missing or skipped, the tier fails. A pass on one backend then cannot hide a missing run on another. Record each expected capability skip as a pair too. The exception applies only to that pair.
 
 Set budgets from the project and CI resources. These budgets are initial targets, not mandatory tiers. Run each applicable tier once. Keep the necessary evidence. Remove duplicate work, fixed sleeps, and avoidable contention. Do not move a necessary PR gate out only to meet an arbitrary budget.
 
@@ -65,6 +69,8 @@ Flow JSON rules for tests:
 - Do not give config nodes a `z`.
 - A debug node with `complete: "true"` returns the whole message.
 
+Run the live tiers and deliberate-break runs under the memory limit of the `general` skill.
+
 ## Waiting without sleeping
 
 - If you own the emitter, use `await once(emitter, "event", { signal: AbortSignal.timeout(ms) })`. For several events, use `for await (const [m] of on(emitter, "event", { signal }))`.
@@ -74,6 +80,7 @@ Flow JSON rules for tests:
 - You can use a bounded settle after the real signal. Use it only to prove a negative (no second message, no error). Write the reason next to it.
 - Count occurrences before the action. Wait for the count to grow. An old match must never satisfy a new wait.
 - For tests of an intentional timeout, use the smallest configured value that the contract supports.
+- To make sure that a warning did not occur, wait for a signal that the check is complete. Then examine the absence of the warning. If the signal is a `node.debug()` line, set the log level of the test runtime to `debug`. Match only the lines after the action. A bounded settle can pass before the check runs.
 
 ## Causal tests
 
@@ -86,7 +93,7 @@ Flow JSON rules for tests:
 - Assert the value that discriminates (status text, error code, payload). Do not rely only on presence in a list that grows.
 - For open dispatch catalogs, compare supported behavior with the authoritative versioned source. Do not use regex matches of source branches as proof of behavior.
 - For fakes, return 404 on unknown routes. Use an event-driven `waitForRequest`. Add a drift guard. The drift guard checks that every faked behavior has one real-service counterpart test. Before you write tests on a fake, examine it against the pinned upstream source. One fake modeled the wrong wire format and cost two review rounds.
-- Before you increase a dependency version, write whole-object `deepEqual` characterization tests around it.
+- Before you increase a dependency version, write whole-object `deepEqual` characterization tests around it. Compare plain-data snapshots, not live client objects.
 
 ## Editor tests
 
@@ -101,7 +108,7 @@ Playwright (`assets/test/e2e`):
   - If the tray has a target, wait until the tray setup is complete. Then wait until the target has the focus.
   - After you fill a field, make sure that the field has the new value. This check also finds the failure if the focus wait cannot find it.
 - Config-node trays use `#node-config-dialog-ok`. Node trays use `#node-dialog-ok`. Scope locators to ids or `label[for=]`. Never use bare `text=`.
-- After you fill, save, and reopen the dialog, assert that values persist. After you seed valid values, assert zero `.input-error`. Assert `scrollWidth <= clientWidth` on the tray body at 1440x900 and 800x600 in light and dark. Save screenshots. Look at them.
+- After you fill, save, and reopen the dialog, assert that values persist. After you seed valid values, assert zero `.input-error`. Assert `scrollWidth <= clientWidth` on the tray body at each size in "Verifying the dialog" of [editor-ui.md](editor-ui.md). Save screenshots. Look at them.
 - Use `expect(async () => ...).toPass()` only around gestures that the editor can ignore. Use `trace: "retain-on-failure"`. Prove a flake fix with `--repeat-each 10`. If the flake fails only in CI, follow the flaky-test rule of the general skill.
 - Load a legacy flow fixture that lacks the new properties. Reopen its dialog.
 
