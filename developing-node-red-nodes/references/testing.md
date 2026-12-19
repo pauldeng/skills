@@ -64,6 +64,7 @@ The helper `assets/test/helpers/node-red.js` is verified against Node-RED 5.0.7 
 
 Flow JSON rules for tests:
 
+- Give every flow node an `x` and a `y`. Without them, Node-RED treats the node as a config node. This can cause a false `Circular config node dependency detected`, for example with a property value `toString`. A harness `deploy` can add the positions.
 - Never give a node an id that equals a type name or any property value. The id `id: "catch"` produced `Circular config node dependency detected`, and the Catch node silently never fired.
 - Give every non-config node a `z` with the id of a `tab` node in the same array.
 - Do not give config nodes a `z`.

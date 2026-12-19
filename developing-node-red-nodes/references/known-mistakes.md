@@ -91,7 +91,7 @@ These are reported failure patterns from prior projects. They are not independen
 | Dead runtime copy of an editor helper with a "keep in sync" comment | Mirrored helper with no caller | Mirror only what both sides call. Pin with an identity test |
 | Help says objects work. Runtime rejects them | The author wrote help from intent | Each help claim maps to a test |
 | Wire map corrupted after you clear a rule | Undocumented output-map JSON internal | Where suitable, use documented configurable outputs. Test wire preservation. If possible, do not use private output maps |
-| `Circular config node dependency detected: catch`. Catch node silently never fires in a test flow | Node-RED treats a node id equal to a type name (`id: "catch"`, `id: "warn"`) as a config-node reference | Never give a node an id that equals any node type or property value. Use `catch1`, `dbg1` |
+| `Circular config node dependency detected`. A test flow does not start, or its Catch node never fires | The test flow nodes had no `x` and `y`, so Node-RED treated them as config nodes | Give every flow node `x` and `y`, or let the harness add them |
 | Unknown-but-valid option (`family`) deleted on every keystroke | Form rebuild stripped unknown keys | Retain unknown keys. Strip only what the chosen mode makes invalid |
 
 ## Dependencies and versions

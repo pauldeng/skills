@@ -27,7 +27,7 @@ Read the package metadata and the smallest source and tests that own the feature
 | Runtime harness, browser tests, integration, CI, packaging checks | [testing.md](references/testing.md) |
 | Repository documentation, package metadata, CI/release setup, publishing | [docs-and-release.md](references/docs-and-release.md) |
 | Working-tree hygiene, evidence classes, sandbox failures, evaluation | [ai-working-agreement.md](references/ai-working-agreement.md) |
-| Skill maintenance after a verified reusable lesson | [lessons-log.md](references/lessons-log.md) |
+| Skill maintenance after a verified reusable lesson | [lessons-log.md](references/lessons-log.md), older entries in [lessons-archive.md](references/lessons-archive.md) |
 
 Read the relevant section. Do not read every reference.
 

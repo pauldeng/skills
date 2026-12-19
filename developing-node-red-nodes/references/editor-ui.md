@@ -128,6 +128,7 @@ Sends `msg.payload` to an Acme queue.
 
 - Name examples `examples/NN-<what it shows>.json`, one flow per node or feature. The filename without `.json` is the import-menu label. Flow Library rule N02 checks that each node type appears in some example.
 - Each example carries a `comment` node that explains prerequisites and expected output. Do not use third-party nodes. Do not use credentials or private endpoints. Where needed, use explicit demonstration hosts. Use relative resource paths that resolve inside the installed package.
+- Lay out each example on the 20 px grid, from left to right, with one path on each row. Put the Catch and Status paths below. Do not let nodes touch or wires cross. Refer to [Flow structure](https://nodered.org/docs/developing-flows/flow-structure).
 - Round-trip every example in a test. Parse it. Confirm that it has only package and core node types. Deploy it in the runtime harness. Assert that the inject payload produces the documented output.
 
 ## Verifying the dialog
@@ -136,7 +137,7 @@ Sends `msg.payload` to an Acme queue.
 - After any `.html` change, run Playwright against a real editor:
   - Open the dialog. Set the values. Save. Reopen the dialog. Assert that the saved values persist.
   - Run with browser viewports of 1440x900 and 800x600 in light and dark themes. Also drag the tray wider. This list is the canonical size list for dialog tests.
-  - Assert `scrollWidth <= clientWidth` on the dialog form.
+  - Assert `scrollWidth <= clientWidth` on the dialog form. At the narrow size, also look for clipped hints and placeholders.
   - Look at the screenshots. Also take a screenshot of each dialog and its help with a browser viewport of 1920x1080 and of 2560x1440. At these sizes, examine the label alignment, the inputs that grow, clipped text, and long code lines in the help.
   - Use synthetic values in credential fields. Mask password inputs. Before you attach a screenshot to a reviewer, make sure that it shows no secret, token, or connection URL.
   - Do these screenshot steps if the diff against the base branch changes one of these items:

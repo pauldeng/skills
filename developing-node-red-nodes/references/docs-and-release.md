@@ -8,6 +8,8 @@ For a small node, these can be sufficient: package metadata, editor help, an exa
 
 For a larger package, selectively adapt `assets/repo/docs/`: architecture/resource ownership, a reference map, per-node guide, tests, troubleshooting, and release guidance. Do not copy all eight documents by default. Do not duplicate the same contract in each. Keep `AGENTS.md` short, with actual commands and links to relevant details. Optional `CLAUDE.md` can refer to it. Do not impose new authorization or compatibility policy through templates.
 
+Adapt the user responsibilities in [SECURITY.md](../assets/repo/SECURITY.md).
+
 In the same change, synchronize affected help/examples/docs. For claims with meaningful machine-verifiable contracts, use executable checks. Do not use tests that only match prose for those claims. Keep historical release entries immutable. Correct them with a new entry. Temporary plans and evaluation reports follow the repository retention policy.
 
 ## Package checks

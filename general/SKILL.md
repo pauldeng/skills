@@ -66,6 +66,8 @@ Keep one canonical plan and decision record. When a decision changes, update the
 - Make operations idempotent. Make resource cleanup deterministic (timeouts, cancellation, close, shutdown).
 - Add logs, metrics, and error messages that let an operator diagnose a failure without a debugger.
 - If dead or obsolete code is in scope, remove it. If backward compatibility is not a requirement, do not keep it.
+- After a dependency update, run the complete test suite. Use the changelogs to explain the failures.
+- Before you report a defect in a dependency, reproduce it with the smallest input. Read the installed source and the release notes.
 - Do not optimize speculatively. If a performance decision is uncertain, measure it.
 - Rank only the code of the project in a profile report or a complexity audit. Show the time in dependencies as one external total. For a dependency call, record the method that the code calls. Do not document the internal cost of the dependency. Read the dependency source when it explains a behavior of the project.
 - Profile under a realistic load. Change a hot spot only if the change gives a measurable gain and keeps the behavior.
@@ -122,7 +124,8 @@ Use a strong model as the orchestrator and advisor. Use sub-agents to execute th
 ## Cross-model review before commit
 Before each commit of a non-trivial change, get a review from a model of a different vendor than the author. Models of the same family often miss the same defects.
 - If the author is not an OpenAI model, use Codex as the primary reviewer. `codex review --uncommitted` (or `--base <branch>`) does not accept a custom prompt. To include the requirements, use `codex exec --sandbox read-only -`. Send it the instructions, the requirements, and `git diff --staged`. This also limits the review to the staged diff.
-- If the author is an OpenAI model, or if Codex is not available, use Gemini through the Antigravity CLI. Run `agy -p "<prompt>" --model <gemini-model> --mode plan`. To see the models, run `agy models`. The plan mode keeps the review read-only.
+- In the read-only sandbox, Codex cannot write a file. Read its last message from the output.
+- If the author is an OpenAI model, or if Codex is not available, use Gemini through the Antigravity CLI. To see the models, run `agy models`. Run `script -qec 'agy -p "<prompt>" --model <gemini-model> --mode plan --sandbox --dangerously-skip-permissions' /dev/null`. Without a terminal, `agy -p` can hang. Without the last option, it cannot read files. The answer is in a plan file under `~/.gemini/antigravity-cli/brain/<id>/`. After the run, make sure that `git status` shows no change.
 - If the prompt is large, write the instructions and `git diff --staged` to a file. Write the instructions with a quoted heredoc (`<<'EOF'`). An unquoted heredoc expands variables and runs the commands in backticks and `$()`. Tell the reviewer to read the file. Add its folder with `--add-dir`.
 - If the author is a Gemini model, do not use Gemini.
 - Give the reviewer the requirements and the diff, not your conclusions.
@@ -190,6 +193,7 @@ Other documentation rules:
 - Use progressive disclosure. Write a short entry document. Put the details in linked references.
 - For an option that is difficult to understand, give a short explanation, one example, and a link to the official guide of the dependency.
 - Write release notes for the user: a summary, the breaking changes, the additions, the fixes, the known limitations, and the verification. Use absolute links to the release tag. Do not copy the complete changelog.
+- If the product stores credentials or user data, document how the user must make the setup secure.
 - Document the decisions, contracts, and operations that the code cannot show. Do not repeat the code in prose.
 - If the behavior and the contract do not change, do not change the documentation.
 
