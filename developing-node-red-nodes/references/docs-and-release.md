@@ -71,6 +71,7 @@ The supplied GitHub workflow is an optional template. It is not authorization to
    - Use the registered environment. In GitHub Actions, the first run that names an environment creates it with no protection if it does not exist. Before that run, make sure that the environment exists and has the approved protection rules. Do this check again after a rename.
    - Compare the tag with the package version.
    - Publish with provenance.
+   - If the owner wants the tarball on a GitHub Release that is not immutable, pack it once. Publish that file. Then upload the same file with `gh release upload`. The publish job needs `contents: write`, `id-token: write`, and `GH_TOKEN`. Job permissions replace the workflow permissions.
    - Do not invent reusable token secrets.
 
    For trusted publishing, bootstrap once, with the authorization of the user. Do these steps in order:
@@ -85,7 +86,10 @@ The supplied GitHub workflow is an optional template. It is not authorization to
    - Run `npm view <name>@<version> dist`. Examine the version and attestations.
    - Make sure that the released tree and the tested tree have the same hash. A squash-merge changes the tree hash.
    - Install the published package into clean Node-RED. Deploy an example.
+   - The registry can show the earlier version, or E404 for the new version, for one or two minutes. Retry `npm view` after a delay before you report a failure.
 
    If requested, submit/refresh the Flow Library entry. After the new version appears on the Flow Library, examine its README links there.
+
+If no other eligible reviewer exists, require pull requests with zero approvals. GitHub does not let an author approve a pull request of the same author. Require the CI job names as status checks.
 
 A broken release needs a new version. Do not retag a published version. Deprecation or rollback actions follow user authorization. Never label a local dry run as release success.

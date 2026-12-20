@@ -40,7 +40,7 @@ Test each item. If possible, do not let data accumulate without a bound. If poss
 
 - Use a configuration node only for genuinely shared state. Resolve its id with `RED.nodes.getNode`. If the configuration is not present, report it clearly.
   - If the configuration node is not present, return a catchable error for each later input. Do not drop an input silently.
-- Key shared resources by immutable configuration node id, never by display name. Use one owner and one acquisition path. Concurrent requests share one connection promise.
+- Key shared resources by immutable configuration node id, never by display name. Use one owner and one acquisition path. Concurrent requests share one connection promise. This also applies to a resource that a node opens on its first input. Clear the promise if the open fails and when the node closes.
   - If the lifecycle needs it, add refcount-based release.
   - Otherwise, the configuration node owns the resource until it closes.
 - The `general` skill makes the client library own the connection. For a pool, bound both steps: the acquisition of a client (for `pg`, `connectionTimeoutMillis`) and the query (`query_timeout`). Make sure that the sum is shorter than the startup deadline of the node. Use `pool.query()` for a single statement, for example a schema check. A transaction needs one checked-out client for all its statements. If the transaction fails, run `ROLLBACK`. If the rollback fails, release the client with an error (`client.release(err)`), so that the pool destroys it. Otherwise, release the client in `finally`.

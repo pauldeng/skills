@@ -112,6 +112,8 @@ Playwright (`assets/test/e2e`):
 - After you fill, save, and reopen the dialog, assert that values persist. After you seed valid values, assert zero `.input-error`. Assert `scrollWidth <= clientWidth` on the tray body at each size in "Verifying the dialog" of [editor-ui.md](editor-ui.md). Save screenshots. Look at them.
 - Use `expect(async () => ...).toPass()` only around gestures that the editor can ignore. Use `trace: "retain-on-failure"`. Prove a flake fix with `--repeat-each 10`. If the flake fails only in CI, follow the flaky-test rule of the general skill.
 - Load a legacy flow fixture that lacks the new properties. Reopen its dialog.
+- Use the Playwright `locator.click()`, not a DOM `click()`. A Node-RED dialog tab changes on mouse-up.
+- Playwright empties its output folder at the start of each run. Write review screenshots to a separate folder that git ignores.
 
 ## Integration with a real service
 

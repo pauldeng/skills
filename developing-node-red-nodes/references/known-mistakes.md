@@ -49,6 +49,8 @@ These are reported failure patterns from prior projects. They are not independen
 | Catch gets `msg.error.code` `undefined` for a cloud SDK error | The SDK sets `name` and `$metadata`, not `code` | Wrap in a coded error with `cause`. Test through a real Catch node |
 | Clean-install test cannot fail inside a workspace repository | Node-RED loads the workspace symlinks in root `node_modules` | No `nodesDir` in a workspace. Use a Node-RED installed outside the repository |
 | Config type cannot load next to a popular package | Generic type name already registered (global namespace) | Search popular packages and the Flow Library first. Use a package-specific prefix |
+| A burst of inputs sends one setup request for each message | Each input awaited its own lazy open | See runtime-and-lifecycle.md (Resource ownership and startup). Test a burst |
+| Messages lost when the flow fails after receipt | Ack on receipt. Node-RED gives no signal when the downstream flow is complete | Offer auto ack (documented loss) and explicit `msg.ack`/`nak`/`term`. A second settle is a catchable error |
 | Trace header overwrites user headers | Spread order | User-supplied maps merge last only where the contract says so. Test precedence |
 
 ## Config node and connection ownership
@@ -86,6 +88,7 @@ These are reported failure patterns from prior projects. They are not independen
 | `invalid ack status: [object Object]` after redeploy | `defaults.status` collided with the badge Node-RED writes on the editor node | Never name a `defaults` key `status`, `id`, `type`, `z`, `wires`, `x`, `y`, `changed`, `valid`, `dirty` |
 | Checkbox or field that changes nothing | Control without a runtime reader (`msgExpiration`, `allow_direct`, `Max Reconnect Attempts`) | Use source heuristics as leads. Before you delete the field, execute its behavior |
 | Feature with no control at all | `defaults` + runtime + help, no template checkbox | Same contract test, other direction |
+| Dialog fails to open a flow from the earlier major version | A validator read a property that only the new version saves | Validators treat an absent property as its default. See testing.md (Editor tests) |
 | Blank select on an old flow | New `defaults` value does not backfill saved nodes | `oneditprepare` backfill. Runtime behavior keyed on the declared compatibility contract. An e2e legacy fixture |
 | Editor accepts what the runtime rejects (headers, ports, socket vs host) | Two validators written separately | One case table executed against both implementations |
 | Dead runtime copy of an editor helper with a "keep in sync" comment | Mirrored helper with no caller | Mirror only what both sides call. Pin with an identity test |

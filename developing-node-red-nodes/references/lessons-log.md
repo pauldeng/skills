@@ -80,6 +80,44 @@ Entries before 2026-12 are in [lessons-archive.md](lessons-archive.md), unchange
 - Root cause: a longer hint overflowed the 500 px tray. The overflow assertion found it. The tray clipped a long placeholder. Only the screenshot showed it.
 - Status: promoted to editor-ui.md.
 
+## 2026-12-20 messaging — A message burst before a lazy open sent one setup request for each message
+- Root cause: each input awaited its own open of the bucket. 5,000 queued writes sent about 15,000 setup requests. A Big-O audit found it. The tests did not.
+- Evidence: a burst test of 200 messages sees one request to create a stream.
+- Status: promoted to runtime-and-lifecycle.md (Resource ownership and startup), known-mistakes.md.
+
+## 2026-12-20 messaging — A history limit returned the oldest entries
+- Root cause: the loop kept the first `limit` entries. The tests used a limit larger than the history. A Big-O audit found it.
+- Status: promoted to the general skill (complexity audit).
+
+## 2026-12-20 messaging — A validator crashed when the dialog opened a flow from the earlier major version
+- Root cause: the validator read a property that only the new version saves. The same project also had the known blank-select defect again. The legacy dialog test found both.
+- Status: promoted to known-mistakes.md.
+
+## 2026-12-20 messaging — Ack on receipt lost messages
+- Root cause: the node acknowledged a message before the flow used it. Node-RED gives no signal when the downstream flow is complete. The Complete node reports the completion of one node. It does not confirm a downstream ack.
+- Status: promoted to known-mistakes.md.
+
+## 2026-12-20 messaging — A library option stalled with the call pattern of the node
+- Root cause: a pinned-client priority needs one pull that stays active. The node starts one pull for each input. The second pull got no message until a server timeout.
+- Rule: see the probe rule of the general skill. Probe with the call pattern of the node.
+- Status: logged. The option was removed.
+
+## 2026-12-20 messaging — A consumer logged an error on the first deploy of an example
+- Root cause: the consumer started before the publisher in the same flow made the stream. The consumer recovers on its first input.
+- Status: logged. Open: show a status that says that the stream is not available, not an error.
+
+## 2026-12-20 editor tests — Review screenshots and tab clicks
+- Root cause: Playwright empties its output folder at the start of each run, and a later run deleted 504 review screenshots. A Node-RED dialog tab changes on mouse-up, so a DOM `click()` did not change it.
+- Status: promoted to testing.md (Editor tests).
+
+## 2026-12-20 release — The release environment did not exist on release day
+- Root cause: the environment was in the plan but was not made. The rule in docs-and-release.md found it before the first run. The registry showed the earlier version for about one minute after the publish. The owner wanted the tarball on the GitHub Release.
+- Status: promoted to docs-and-release.md.
+
+## 2026-12-20 process — A review verdict was lost
+- Root cause: the last review round wrote its verdict only to a terminal. After the context was compacted, the verdict could not be cited, so the round ran again.
+- Status: promoted to the general skill.
+
 ## Promotion checklist
 
 - The lesson is generalisable beyond one library or repository.
